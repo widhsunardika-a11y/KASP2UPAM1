@@ -85,6 +85,8 @@ const totalSaldoMasukEl = document.getElementById("totalSaldoMasuk");
 const totalSaldoKeluarEl = document.getElementById("totalSaldoKeluar");
 const btnBukaTambah = document.getElementById("btnBukaTambah");
 const btnBukaHapus = document.getElementById("btnBukaHapus");
+const btnLaporanPdf = document.getElementById("btnLaporanPdf");
+const btnLaporanUser = document.getElementById("btnLaporanUser");
 
 // Modal Tambah
 const modalTambah = document.getElementById("modalTambah");
@@ -252,6 +254,193 @@ function renderLoginTicker() {
   loginTickerText.textContent = `Riwayat Login: ${items.join(" • ")}`;
 }
 
+function sanitizePdfText(text) {
+  return String(text || "")
+    .replace(/•/g, "-")
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
+function escapePdfText(text) {
+  return sanitizePdfText(text)
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function wrapText(text, width) {
+  const words = sanitizePdfText(text).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [""];
+  const lines = [];
+  let current = "";
+  words.forEach((word) => {
+    if (word.length > width) {
+      if (current) lines.push(current);
+      for (let i = 0; i < word.length; i += width) {
+        lines.push(word.slice(i, i + width));
+      }
+      current = "";
+      return;
+    }
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > width) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  });
+  if (current) lines.push(current);
+  return lines;
+}
+
+function buildPdf(lines) {
+  const pages = [];
+  let page = [];
+  let y = 800;
+  lines.forEach((line) => {
+    const size = line.size || 10;
+    const gap = line.gap || size + 6;
+    if (y < 50) {
+      pages.push(page);
+      page = [];
+      y = 800;
+    }
+    page.push({ text: line.text || "", font: line.font || "F1", size, y });
+    y -= gap;
+  });
+  pages.push(page);
+
+  const pageObjectIds = [];
+  const contentObjectIds = [];
+  let nextId = 6;
+  pages.forEach(() => {
+    pageObjectIds.push(nextId++);
+    contentObjectIds.push(nextId++);
+  });
+
+  const objects = new Map();
+  objects.set(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  objects.set(2, `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`);
+  objects.set(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  objects.set(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  objects.set(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>");
+
+  pages.forEach((pageLines, index) => {
+    const content = pageLines
+      .map((line) => `BT /${line.font} ${line.size} Tf 36 ${line.y} Td (${escapePdfText(line.text)}) Tj ET`)
+      .join("\n");
+    objects.set(pageObjectIds[index], `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${contentObjectIds[index]} 0 R >>`);
+    objects.set(contentObjectIds[index], `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  });
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  const maxId = nextId - 1;
+  for (let id = 1; id <= maxId; id++) {
+    offsets[id] = pdf.length;
+    pdf += `${id} 0 obj\n${objects.get(id)}\nendobj\n`;
+  }
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${maxId + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= maxId; id++) {
+    pdf += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${maxId + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  return pdf;
+}
+
+function downloadPdf(filename, lines) {
+  if (!isAdmin()) return;
+  const blob = new Blob([buildPdf(lines)], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function buildCashReportLines() {
+  let saldoBerjalan = 0;
+  let totalSaldoMasuk = 0;
+  let totalSaldoKeluar = 0;
+  const rows = [];
+
+  daftarTransaksi.forEach((item, index) => {
+    const debit = Number(item.debit) || 0;
+    const kredit = Number(item.kredit) || 0;
+    totalSaldoMasuk += debit;
+    totalSaldoKeluar += kredit;
+    saldoBerjalan += debit - kredit;
+    const keteranganLines = wrapText(item.keterangan || "-", 30);
+    keteranganLines.forEach((keterangan, lineIndex) => {
+      rows.push([
+        lineIndex === 0 ? String(index + 1).padStart(3) : "   ",
+        lineIndex === 0 ? formatTanggal(item.tanggal).padEnd(10) : " ".repeat(10),
+        keterangan.padEnd(30),
+        lineIndex === 0 ? formatRupiah(debit).padStart(14) : " ".repeat(14),
+        lineIndex === 0 ? formatRupiah(kredit).padStart(14) : " ".repeat(14),
+        lineIndex === 0 ? formatRupiah(saldoBerjalan).padStart(14) : " ".repeat(14)
+      ].join(" "));
+    });
+  });
+
+  const lines = [
+    { text: "KAS P2U PAM 1", font: "F2", size: 16, gap: 22 },
+    { text: "Laporan Kas", font: "F2", size: 12, gap: 18 },
+    { text: `Tanggal cetak: ${formatLoginTime(new Date().toISOString())}`, size: 10, gap: 16 },
+    { text: `Total Saldo Masuk: ${formatRupiah(totalSaldoMasuk)}`, size: 10 },
+    { text: `Total Saldo Keluar: ${formatRupiah(totalSaldoKeluar)}`, size: 10 },
+    { text: `Saldo Akhir: ${formatRupiah(saldoBerjalan)}`, size: 10, gap: 20 },
+    { text: ["No".padStart(3), "Tanggal".padEnd(10), "Keterangan".padEnd(30), "Debit".padStart(14), "Kredit".padStart(14), "Saldo".padStart(14)].join(" "), font: "F3", size: 7.5 },
+    { text: "-".repeat(90), font: "F3", size: 7.5 }
+  ];
+
+  if (rows.length === 0) {
+    lines.push({ text: "Belum ada data transaksi kas.", font: "F3", size: 7.5 });
+  } else {
+    rows.forEach((row) => lines.push({ text: row, font: "F3", size: 7.5 }));
+  }
+  return lines;
+}
+
+function buildUserReportLines() {
+  const history = loadLoginHistory();
+  const lines = [
+    { text: "KAS P2U PAM 1", font: "F2", size: 16, gap: 22 },
+    { text: "Laporan User - Riwayat Login", font: "F2", size: 12, gap: 18 },
+    { text: `Tanggal cetak: ${formatLoginTime(new Date().toISOString())}`, size: 10, gap: 20 },
+    { text: ["No".padStart(3), "Nama".padEnd(22), "Username".padEnd(16), "Role".padEnd(14), "Waktu Login".padEnd(30)].join(" "), font: "F3", size: 7.5 },
+    { text: "-".repeat(89), font: "F3", size: 7.5 }
+  ];
+
+  if (history.length === 0) {
+    lines.push({ text: "Belum ada riwayat login tercatat.", font: "F3", size: 7.5 });
+    return lines;
+  }
+
+  history.forEach((item, index) => {
+    const roleLabel = item.role === "admin" ? "Administrator" : "User";
+    const nameLines = wrapText(item.name || item.username || "-", 22);
+    nameLines.forEach((name, lineIndex) => {
+      lines.push({
+        text: [
+          lineIndex === 0 ? String(index + 1).padStart(3) : "   ",
+          name.padEnd(22),
+          lineIndex === 0 ? String(item.username || "-").slice(0, 16).padEnd(16) : " ".repeat(16),
+          lineIndex === 0 ? roleLabel.padEnd(14) : " ".repeat(14),
+          lineIndex === 0 ? formatLoginTime(item.loginAt).slice(0, 30).padEnd(30) : " ".repeat(30)
+        ].join(" "),
+        font: "F3",
+        size: 7.5
+      });
+    });
+  });
+  return lines;
+}
+
 // --- Logika Autentikasi & Tampilan Per Role ---
 function updateAuthView() {
   if (!currentUser) {
@@ -321,6 +510,14 @@ formLogin.addEventListener("submit", (e) => {
 btnLogout.addEventListener("click", () => {
   saveSession(null);
   updateAuthView();
+});
+
+btnLaporanPdf.addEventListener("click", () => {
+  downloadPdf(`laporan-kas-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildCashReportLines());
+});
+
+btnLaporanUser.addEventListener("click", () => {
+  downloadPdf(`laporan-user-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildUserReportLines());
 });
 
 // --- Render Tabel Kas ---
