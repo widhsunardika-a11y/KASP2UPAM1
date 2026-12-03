@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Kas - Login & Manajemen Kas</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Tampilan Login -->
+  <div id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <h1>Aplikasi Kas</h1>
+        <p>Silakan masuk untuk mengakses pencatatan kas</p>
+      </div>
+
+      <form id="formLogin" class="login-body">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input
+            type="text"
+            id="loginUsername"
+            placeholder="Masukkan username"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input
+            type="password"
+            id="loginPassword"
+            placeholder="Masukkan password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <p id="errorLogin" class="error-text hidden"></p>
+
+        <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+      </form>
+
+      <div class="demo-accounts">
+        <p class="demo-title">Akun Demo Tersedia:</p>
+        <div class="demo-grid">
+          <button type="button" class="demo-item" data-user="admin" data-pass="admin123">
+            <strong>Admin (Kelola Data)</strong>
+            <span>admin / admin123</span>
+          </button>
+          <button type="button" class="demo-item" data-user="user" data-pass="user123">
+            <strong>User (Hanya Lihat)</strong>
+            <span>user / user123</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tampilan Utama Aplikasi Kas -->
+  <div id="appView" class="container hidden">
+    <nav class="topbar">
+      <div class="user-info">
+        <span id="roleBadge" class="role-badge">Admin</span>
+        <span id="welcomeText" class="welcome-text">Halo, Admin</span>
+      </div>
+      <button id="btnLogout" class="btn btn-outline" type="button">Keluar</button>
+    </nav>
+
+    <header class="app-header">
+      <div>
+        <h1>Aplikasi Kas</h1>
+        <p class="subtitle">Pencatatan arus kas masuk (Debit) dan kas keluar (Kredit)</p>
+      </div>
+      <div class="saldo-card">
+        <span class="saldo-label">Saldo Akhir</span>
+        <strong id="saldoAkhir" class="saldo-value">Rp 0</strong>
+      </div>
+    </header>
+
+    <!-- Toolbar Khusus Admin -->
+    <section id="adminToolbar" class="toolbar hidden">
+      <button id="btnBukaTambah" class="btn btn-primary" type="button">
+        + Tambah Transaksi
+      </button>
+      <button id="btnBukaHapus" class="btn btn-danger" type="button">
+        Hapus Transaksi
+      </button>
+    </section>
+
+    <!-- Banner Info Khusus User (Read-Only) -->
+    <div id="userNotice" class="readonly-banner hidden">
+      Mode <strong>Hanya Lihat (User)</strong>: Anda dapat melihat seluruh riwayat transaksi dan saldo, namun tidak memiliki akses untuk menambah atau menghapus data.
+    </div>
+
+    <p id="adminHint" class="table-hint hidden">
+      Tip: Klik salah satu baris transaksi untuk memilihnya sebelum menekan <strong>Hapus Transaksi</strong>.
+    </p>
+
+    <div class="table-wrapper">
+      <table id="tabelKas">
+        <thead>
+          <tr>
+            <th class="col-no">No</th>
+            <th class="col-tanggal">Tanggal</th>
+            <th class="col-keterangan">Keterangan</th>
+            <th class="col-angka">Debit</th>
+            <th class="col-angka">Kredit</th>
+            <th class="col-angka">Saldo</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyKas">
+          <!-- Baris transaksi dirender oleh script.js -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Transaksi (Khusus Admin) -->
+  <div id="modalTambah" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulTambah">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulTambah">Tambah Transaksi</h2>
+      </div>
+      <form id="formTambah" class="modal-body">
+        <div class="form-group">
+          <label for="inputTanggal">Tanggal</label>
+          <input type="date" id="inputTanggal" required />
+        </div>
+
+        <div class="form-group">
+          <label for="inputKeterangan">Keterangan</label>
+          <input
+            type="text"
+            id="inputKeterangan"
+            placeholder="Contoh: Setoran awal kas / Pembelian ATK"
+            required
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputDebit">Debit (Kas Masuk)</label>
+            <input type="number" id="inputDebit" min="0" step="100" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label for="inputKredit">Kredit (Kas Keluar)</label>
+            <input type="number" id="inputKredit" min="0" step="100" placeholder="0" />
+          </div>
+        </div>
+
+        <p id="errorTambah" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="submit" id="btnSimpan" class="btn btn-primary">Simpan</button>
+          <button type="button" id="btnBatalTambah" class="btn btn-secondary">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Hapus Transaksi (Khusus Admin) -->
+  <div id="modalHapus" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulHapus">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulHapus">Hapus Transaksi</h2>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="selectHapus">Pilih Transaksi yang Akan Dihapus</label>
+          <select id="selectHapus"></select>
+        </div>
+
+        <div id="detailHapus" class="confirm-box"></div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnKonfirmasiHapus" class="btn btn-danger">Hapus</button>
+          <button type="button" id="btnBatalHapus" class="btn btn-secondary">Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
