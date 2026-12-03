@@ -1,13 +1,13 @@
-# Aplikasi Kas Sederhana (Dengan Login Admin & User)
+# KAS P2U PAM 1
 
 Aplikasi pencatatan arus kas berbasis web (HTML, CSS, JavaScript) dengan sistem **Login** berbasis hak akses (**Admin** untuk mengelola data dan **User** hanya untuk melihat data), penyimpanan lokal (`localStorage`), serta perhitungan saldo berjalan secara otomatis.
 
-## Hak Akses & Akun Demo
+## Hak Akses
 
-| Role | Username | Password | Hak Akses |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` | Melihat tabel kas, **Tambah Transaksi** (`Simpan`/`Batal`), dan **Hapus Transaksi** (`Hapus`/`Batal`) |
-| **User** | `user` | `user123` | **Hanya melihat** daftar transaksi kas dan saldo akhir (*read-only*) |
+| Role | Hak Akses |
+| :--- | :--- |
+| **Admin** | Melihat tabel kas, **Tambah Transaksi** (`Simpan`/`Batal`), dan **Hapus Transaksi** (`Hapus`/`Batal`) |
+| **User** | **Hanya melihat** daftar transaksi kas dan saldo akhir (*read-only*) |
 
 ## Fitur Utama
 

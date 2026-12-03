@@ -5,7 +5,7 @@ const SESSION_KEY = "aplikasi_kas_session_v2";
 const ACCOUNTS = [
   {
     username: "admin",
-    password: "admin123",
+    password: "editansil",
     name: "Administrator",
     role: "admin" // Dapat mengelola: Lihat, Tambah, Hapus transaksi
   },
@@ -46,7 +46,6 @@ const formLogin = document.getElementById("formLogin");
 const loginUsername = document.getElementById("loginUsername");
 const loginPassword = document.getElementById("loginPassword");
 const errorLogin = document.getElementById("errorLogin");
-const demoButtons = document.querySelectorAll(".demo-item");
 
 // Elemen Header & Role UI
 const roleBadge = document.getElementById("roleBadge");
@@ -191,14 +190,6 @@ formLogin.addEventListener("submit", (e) => {
     role: matchedUser.role
   });
   updateAuthView();
-});
-
-demoButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    loginUsername.value = btn.dataset.user;
-    loginPassword.value = btn.dataset.pass;
-    errorLogin.classList.add("hidden");
-  });
 });
 
 btnLogout.addEventListener("click", () => {
