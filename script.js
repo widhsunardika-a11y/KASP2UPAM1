@@ -1,5 +1,6 @@
 const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const SESSION_KEY = "aplikasi_kas_session_v2";
+const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 
 // Daftar akun pengguna dan hak akses (role)
 const ACCOUNTS = [
@@ -131,8 +132,29 @@ function loadTransaksi() {
   return [...defaultTransaksi];
 }
 
+function getTodayIso() {
+  const now = new Date();
+  const tahun = now.getFullYear();
+  const bulan = String(now.getMonth() + 1).padStart(2, "0");
+  const hari = String(now.getDate()).padStart(2, "0");
+  return `${tahun}-${bulan}-${hari}`;
+}
+
 function saveTransaksi() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(daftarTransaksi));
+  localStorage.setItem(LAST_UPDATE_KEY, getTodayIso());
+}
+
+function loadLastUpdate() {
+  const saved = localStorage.getItem(LAST_UPDATE_KEY);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(saved || "")) return saved;
+
+  const tanggalTerbaru = daftarTransaksi
+    .map((item) => item.tanggal)
+    .filter((tanggal) => /^\d{4}-\d{2}-\d{2}$/.test(tanggal || ""))
+    .sort()
+    .pop();
+  return tanggalTerbaru || getTodayIso();
 }
 
 function formatRupiah(angka) {
@@ -143,6 +165,21 @@ function formatTanggal(isoDate) {
   if (!isoDate) return "-";
   const [tahun, bulan, hari] = isoDate.split("-");
   return `${hari}/${bulan}/${tahun}`;
+}
+
+function formatTanggalPanjang(isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate || "")) return "-";
+  const namaBulan = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const [tahun, bulan, hari] = isoDate.split("-").map(Number);
+  return `${hari} ${namaBulan[bulan - 1]} ${tahun}`;
+}
+
+function updateUserNotice() {
+  if (!currentUser || isAdmin()) return;
+  userNotice.innerHTML = `Selamat datang <strong>${escapeHtml(currentUser.name)}</strong>, berikut data kas per ${formatTanggalPanjang(getTodayIso())}. Data terakhir diperbarui pada ${formatTanggalPanjang(loadLastUpdate())}.`;
 }
 
 function escapeHtml(text) {
@@ -178,6 +215,7 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
     adminHint.classList.add("hidden");
+    updateUserNotice();
     userNotice.classList.remove("hidden");
     selectedId = null;
   }
