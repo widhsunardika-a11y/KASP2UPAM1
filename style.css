@@ -114,16 +114,22 @@ body {
 .app-header {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   gap: 16px;
   padding-bottom: 20px;
   border-bottom: 1px solid #e5e7eb;
 }
 
+.app-title-block {
+  width: 100%;
+  text-align: center;
+}
+
 .app-header h1 {
   font-size: 1.6rem;
   color: #111827;
+  text-align: center;
 }
 
 .subtitle {
@@ -216,7 +222,7 @@ body {
 }
 
 .login-ticker {
-  margin-top: 14px;
+  margin-top: 8px;
   overflow: hidden;
   background: #eff6ff;
   border: 1px solid #bfdbfe;

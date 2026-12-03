@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261204-0038" />
+  <link rel="stylesheet" href="style.css?v=20261204-0042" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -56,9 +56,11 @@
     </nav>
 
     <header class="app-header">
-      <div>
+      <div class="app-title-block">
         <h1>KAS P2U PAM 1</h1>
-        <p class="subtitle">Pencatatan arus kas masuk (Debit) dan kas keluar (Kredit)</p>
+        <div id="loginTicker" class="login-ticker hidden" aria-label="Riwayat login">
+          <span id="loginTickerText" class="login-ticker-text"></span>
+        </div>
       </div>
       <div class="summary-cards">
         <div class="saldo-card masuk">
@@ -99,9 +101,6 @@
       Tip: Klik salah satu baris transaksi untuk memilihnya sebelum menekan <strong>Hapus Transaksi</strong>.
     </p>
 
-    <div id="loginTicker" class="login-ticker hidden" aria-label="Riwayat login">
-      <span id="loginTickerText" class="login-ticker-text"></span>
-    </div>
 
     <div class="table-wrapper">
       <table id="tabelKas">
