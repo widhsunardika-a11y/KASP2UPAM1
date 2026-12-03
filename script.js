@@ -75,8 +75,7 @@ const btnBukaPassword = document.getElementById("btnBukaPassword");
 const adminToolbar = document.getElementById("adminToolbar");
 const userNotice = document.getElementById("userNotice");
 const adminHint = document.getElementById("adminHint");
-const loginTicker = document.getElementById("loginTicker");
-const loginTickerText = document.getElementById("loginTickerText");
+const wibClockText = document.getElementById("wibClockText");
 
 // Elemen Tabel & Aksi Admin
 const tbodyKas = document.getElementById("tbodyKas");
@@ -342,11 +341,9 @@ function startFirestoreListeners() {
       query(collection(db, "loginHistory"), orderBy("loginAt", "desc"), limit(50)),
       (snapshot) => {
         loginHistory = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
-        renderLoginTicker();
       },
       () => {
         loginHistory = [];
-        renderLoginTicker();
       }
     );
   }
@@ -421,27 +418,28 @@ function formatLoginContextDetail(item) {
   return `IP: ${item.ip || "-"} | Browser: ${item.browser || "-"} | Perangkat: ${item.deviceType || "-"} | Lokasi: ${item.location || "-"}`;
 }
 
-function formatLoginContextTicker(item) {
-  if (!hasLoginContext(item)) return "";
-  return ` (${item.deviceType || "-"}, ${item.browser || "-"}, IP ${item.ip || "-"}, ${item.location || "-"})`;
+function updateWibClock() {
+  if (!wibClockText) return;
+  const now = new Date();
+  const tanggal = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(now);
+  const jam = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  }).format(now).replace(/\./g, ":");
+  wibClockText.textContent = `${tanggal} • ${jam} WIB`;
 }
 
-function renderLoginTicker() {
-  const history = loginHistory.slice(0, 10);
-  if (history.length === 0) {
-    const emptyTickerText = "Riwayat Login: belum ada riwayat login tercatat.";
-    loginTickerText.textContent = `${emptyTickerText} • ${emptyTickerText}`;
-    return;
-  }
-
-  const items = history.map((item) => {
-    const name = item.name || item.username || "-";
-    const username = item.username ? ` (@${item.username})` : "";
-    return `${name}${username} masuk ${formatLoginTime(item.loginAt)}${formatLoginContextTicker(item)}`;
-  });
-  const tickerText = `Riwayat Login: ${items.join(" • ")}`;
-  loginTickerText.textContent = `${tickerText} • ${tickerText}`;
-}
+updateWibClock();
+setInterval(updateWibClock, 1000);
 
 function sanitizePdfText(text) {
   return String(text || "")
@@ -691,7 +689,6 @@ function updateAuthView() {
     modalPassword.classList.add("hidden");
     modalHapus.classList.add("hidden");
     modalLaporan.classList.add("hidden");
-    loginTicker.classList.add("hidden");
     selectedId = null;
     return;
   }
@@ -705,8 +702,6 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Kelola Data)`;
     adminToolbar.classList.remove("hidden");
     adminHint.classList.remove("hidden");
-    loginTicker.classList.remove("hidden");
-    renderLoginTicker();
     userNotice.classList.add("hidden");
   } else {
     roleBadge.textContent = "Menu User";
@@ -714,7 +709,6 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
     adminHint.classList.add("hidden");
-    loginTicker.classList.add("hidden");
     updateUserNotice();
     userNotice.classList.remove("hidden");
     selectedId = null;

@@ -228,39 +228,20 @@ body {
   color: #6b7280;
 }
 
-.login-ticker {
+.wib-clock {
   margin-top: 8px;
-  overflow: hidden;
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   color: #1e3a8a;
   border-radius: 8px;
-  padding: 8px 0;
-  white-space: nowrap;
+  padding: 8px 12px;
+  text-align: center;
 }
 
-.login-ticker-text {
-  display: inline-block;
-  min-width: max-content;
-  padding-left: 12px;
-  font-size: 0.88rem;
-  will-change: transform;
-  animation: loginTickerScroll 30s linear infinite;
-}
-
-@media (hover: hover) {
-  .login-ticker:hover .login-ticker-text {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes loginTickerScroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
+.wib-clock-text {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .btn {
