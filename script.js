@@ -75,10 +75,8 @@ const btnLogout = document.getElementById("btnLogout");
 const adminToolbar = document.getElementById("adminToolbar");
 const userNotice = document.getElementById("userNotice");
 const adminHint = document.getElementById("adminHint");
-const loginHistoryView = document.getElementById("loginHistoryView");
-const loginHistoryList = document.getElementById("loginHistoryList");
-const btnBukaRiwayatLogin = document.getElementById("btnBukaRiwayatLogin");
-const btnKembaliRiwayat = document.getElementById("btnKembaliRiwayat");
+const loginTicker = document.getElementById("loginTicker");
+const loginTickerText = document.getElementById("loginTickerText");
 
 // Elemen Tabel & Aksi Admin
 const tbodyKas = document.getElementById("tbodyKas");
@@ -239,45 +237,19 @@ function formatLoginTime(isoDateTime) {
   }).format(date);
 }
 
-function renderLoginHistory() {
-  const history = loadLoginHistory();
+function renderLoginTicker() {
+  const history = loadLoginHistory().slice(0, 10);
   if (history.length === 0) {
-    loginHistoryList.innerHTML = `<p class="login-history-empty">Belum ada riwayat login tercatat.</p>`;
+    loginTickerText.textContent = "Riwayat Login: belum ada riwayat login tercatat.";
     return;
   }
 
-  loginHistoryList.innerHTML = history.map((item) => {
-    const roleLabel = item.role === "admin" ? "Administrator" : "User";
-    return `
-      <div class="login-history-item">
-        <span class="login-history-name">${escapeHtml(item.name || item.username || "-")}</span>
-        <span class="login-history-meta">@${escapeHtml(item.username || "-")} • ${roleLabel} • ${formatLoginTime(item.loginAt)}</span>
-      </div>
-    `;
-  }).join("");
-}
-
-function showLoginHistoryPage() {
-  if (!isAdmin()) return;
-  loginView.classList.add("hidden");
-  appView.classList.add("hidden");
-  modalTambah.classList.add("hidden");
-  modalHapus.classList.add("hidden");
-  loginHistoryView.classList.remove("hidden");
-  renderLoginHistory();
-  window.scrollTo(0, 0);
-}
-
-function showAppPage() {
-  if (!currentUser) {
-    updateAuthView();
-    return;
-  }
-  loginHistoryView.classList.add("hidden");
-  loginView.classList.add("hidden");
-  appView.classList.remove("hidden");
-  renderTabel();
-  window.scrollTo(0, 0);
+  const items = history.map((item) => {
+    const name = item.name || item.username || "-";
+    const username = item.username ? ` (@${item.username})` : "";
+    return `${name}${username} masuk ${formatLoginTime(item.loginAt)}`;
+  });
+  loginTickerText.textContent = `Riwayat Login: ${items.join(" • ")}`;
 }
 
 // --- Logika Autentikasi & Tampilan Per Role ---
@@ -287,13 +259,12 @@ function updateAuthView() {
     appView.classList.add("hidden");
     modalTambah.classList.add("hidden");
     modalHapus.classList.add("hidden");
-    loginHistoryView.classList.add("hidden");
+    loginTicker.classList.add("hidden");
     selectedId = null;
     return;
   }
 
   loginView.classList.add("hidden");
-  loginHistoryView.classList.add("hidden");
   appView.classList.remove("hidden");
 
   if (isAdmin()) {
@@ -302,6 +273,8 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Kelola Data)`;
     adminToolbar.classList.remove("hidden");
     adminHint.classList.remove("hidden");
+    loginTicker.classList.remove("hidden");
+    renderLoginTicker();
     userNotice.classList.add("hidden");
   } else {
     roleBadge.textContent = "Menu User";
@@ -309,6 +282,7 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
     adminHint.classList.add("hidden");
+    loginTicker.classList.add("hidden");
     updateUserNotice();
     userNotice.classList.remove("hidden");
     selectedId = null;
@@ -347,14 +321,6 @@ formLogin.addEventListener("submit", (e) => {
 btnLogout.addEventListener("click", () => {
   saveSession(null);
   updateAuthView();
-});
-
-btnBukaRiwayatLogin.addEventListener("click", () => {
-  showLoginHistoryPage();
-});
-
-btnKembaliRiwayat.addEventListener("click", () => {
-  showAppPage();
 });
 
 // --- Render Tabel Kas ---

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261204-0003" />
+  <link rel="stylesheet" href="style.css?v=20261204-0006" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -84,9 +84,6 @@
       <button id="btnBukaHapus" class="btn btn-danger" type="button">
         Hapus Transaksi
       </button>
-      <button id="btnBukaRiwayatLogin" class="btn btn-secondary" type="button">
-        Riwayat Login
-      </button>
     </section>
 
     <!-- Banner Info Khusus User (Read-Only) -->
@@ -95,6 +92,10 @@
     <p id="adminHint" class="table-hint hidden">
       Tip: Klik salah satu baris transaksi untuk memilihnya sebelum menekan <strong>Hapus Transaksi</strong>.
     </p>
+
+    <div id="loginTicker" class="login-ticker hidden" aria-label="Riwayat login">
+      <span id="loginTickerText" class="login-ticker-text"></span>
+    </div>
 
     <div class="table-wrapper">
       <table id="tabelKas">
@@ -113,18 +114,6 @@
         </tbody>
       </table>
     </div>
-  </div>
-
-  <!-- Laman Riwayat Login (Khusus Admin) -->
-  <div id="loginHistoryView" class="container hidden">
-    <header class="history-header">
-      <div>
-        <h1>Riwayat Login</h1>
-        <p class="subtitle">Daftar akun yang pernah masuk ke aplikasi</p>
-      </div>
-      <button id="btnKembaliRiwayat" class="btn btn-outline" type="button">Kembali</button>
-    </header>
-    <div id="loginHistoryList" class="login-history-list"></div>
   </div>
 
   <!-- Modal Tambah Transaksi (Khusus Admin) -->
@@ -192,6 +181,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261204-0003"></script>
+  <script src="script.js?v=20261204-0006"></script>
 </body>
 </html>
