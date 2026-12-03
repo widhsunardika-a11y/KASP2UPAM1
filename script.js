@@ -429,7 +429,8 @@ function formatLoginContextTicker(item) {
 function renderLoginTicker() {
   const history = loginHistory.slice(0, 10);
   if (history.length === 0) {
-    loginTickerText.textContent = "Riwayat Login: belum ada riwayat login tercatat.";
+    const emptyTickerText = "Riwayat Login: belum ada riwayat login tercatat.";
+    loginTickerText.textContent = `${emptyTickerText} • ${emptyTickerText}`;
     return;
   }
 
@@ -438,7 +439,8 @@ function renderLoginTicker() {
     const username = item.username ? ` (@${item.username})` : "";
     return `${name}${username} masuk ${formatLoginTime(item.loginAt)}${formatLoginContextTicker(item)}`;
   });
-  loginTickerText.textContent = `Riwayat Login: ${items.join(" • ")}`;
+  const tickerText = `Riwayat Login: ${items.join(" • ")}`;
+  loginTickerText.textContent = `${tickerText} • ${tickerText}`;
 }
 
 function sanitizePdfText(text) {
