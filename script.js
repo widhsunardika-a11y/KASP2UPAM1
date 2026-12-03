@@ -1,11 +1,47 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  addDoc,
+  deleteDoc,
+  setDoc,
+  getDocs,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+  serverTimestamp,
+  writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDlwXThND9l3GB-4aVXzoa3WxO7UjfkQuo",
+  authDomain: "ledgerp2u.firebaseapp.com",
+  projectId: "ledgerp2u",
+  storageBucket: "ledgerp2u.firebasestorage.app",
+  messagingSenderId: "953405633418",
+  appId: "1:953405633418:web:5e8391330cc53c8d838e73"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+
 const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
-const SESSION_KEY = "aplikasi_kas_session_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
-const LOGIN_HISTORY_KEY = "aplikasi_kas_login_history_v2";
+const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
 const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v2";
 
-// Daftar akun pengguna dan hak akses (role)
-const ACCOUNTS = [
+// Akun lama dipakai sekali untuk membuat akun Firebase pada login pertama
+const LEGACY_ACCOUNTS = [
   {
     username: "admin",
     password: "persiB1933",
@@ -38,27 +74,22 @@ const ACCOUNTS = [
   }
 ];
 
-// Data awal contoh jika localStorage masih kosong
-const defaultTransaksi = [
-  {
-    id: 1,
-    tanggal: "2026-12-01",
-    keterangan: "Saldo Awal Kas",
-    debit: 1500000,
-    kredit: 0
-  },
-  {
-    id: 2,
-    tanggal: "2026-12-02",
-    keterangan: "Pembelian Alat Tulis Kantor",
-    debit: 0,
-    kredit: 250000
-  }
-];
+const USER_PROFILES = {
+  admin: { name: "Administrator", role: "admin" },
+  user: { name: "User Pengamat", role: "user" },
+  arya: { name: "Arya", role: "user" },
+  widhi: { name: "Widhi", role: "user" },
+  wildan: { name: "Wildan", role: "user" }
+};
 
-let daftarTransaksi = loadTransaksi();
-let currentUser = loadSession();
+let daftarTransaksi = [];
+let loginHistory = [];
+let lastUpdateIso = getTodayIso();
+let currentUser = null;
 let selectedId = null;
+let unsubscribeTransactions = null;
+let unsubscribeMeta = null;
+let unsubscribeLoginHistory = null;
 
 // Elemen Login
 const loginView = document.getElementById("loginView");
@@ -118,38 +149,6 @@ function isAdmin() {
   return currentUser && currentUser.role === "admin";
 }
 
-function loadSession() {
-  const saved = sessionStorage.getItem(SESSION_KEY);
-  if (!saved) return null;
-  try {
-    return JSON.parse(saved);
-  } catch (e) {
-    return null;
-  }
-}
-
-function saveSession(user) {
-  currentUser = user;
-  if (user) {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  } else {
-    sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(LOGIN_RECORDED_KEY);
-  }
-}
-
-function loadTransaksi() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      return JSON.parse(saved);
-    } catch (e) {
-      return [...defaultTransaksi];
-    }
-  }
-  return [...defaultTransaksi];
-}
-
 function getTodayIso() {
   const now = new Date();
   const tahun = now.getFullYear();
@@ -158,21 +157,8 @@ function getTodayIso() {
   return `${tahun}-${bulan}-${hari}`;
 }
 
-function saveTransaksi() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(daftarTransaksi));
-  localStorage.setItem(LAST_UPDATE_KEY, getTodayIso());
-}
-
 function loadLastUpdate() {
-  const saved = localStorage.getItem(LAST_UPDATE_KEY);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(saved || "")) return saved;
-
-  const tanggalTerbaru = daftarTransaksi
-    .map((item) => item.tanggal)
-    .filter((tanggal) => /^\d{4}-\d{2}-\d{2}$/.test(tanggal || ""))
-    .sort()
-    .pop();
-  return tanggalTerbaru || getTodayIso();
+  return lastUpdateIso || getTodayIso();
 }
 
 function formatRupiah(angka) {
@@ -206,34 +192,122 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-function loadLoginHistory() {
-  const saved = localStorage.getItem(LOGIN_HISTORY_KEY);
-  if (!saved) return [];
-  try {
-    const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
+function emailForUsername(username) {
+  return `${username}@ledgerp2u.app`;
 }
 
-function recordLoginHistory(user) {
+function profileForUsername(username) {
+  return USER_PROFILES[username] || { name: username, role: "user" };
+}
+
+async function recordLoginHistory(user) {
   if (!user) return;
-  const history = loadLoginHistory();
-  history.unshift({
+  await addDoc(collection(db, "loginHistory"), {
     username: user.username,
     name: user.name,
     role: user.role,
-    loginAt: new Date().toISOString()
+    loginAt: new Date().toISOString(),
+    createdAt: serverTimestamp()
   });
-  localStorage.setItem(LOGIN_HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
-  sessionStorage.setItem(LOGIN_RECORDED_KEY, user.username);
 }
 
-function ensureCurrentSessionRecorded() {
-  if (currentUser && sessionStorage.getItem(LOGIN_RECORDED_KEY) !== currentUser.username) {
-    recordLoginHistory(currentUser);
+function stopFirestoreListeners() {
+  if (unsubscribeTransactions) unsubscribeTransactions();
+  if (unsubscribeMeta) unsubscribeMeta();
+  if (unsubscribeLoginHistory) unsubscribeLoginHistory();
+  unsubscribeTransactions = null;
+  unsubscribeMeta = null;
+  unsubscribeLoginHistory = null;
+}
+
+function startFirestoreListeners() {
+  stopFirestoreListeners();
+
+  unsubscribeTransactions = onSnapshot(
+    query(collection(db, "transactions"), orderBy("tanggal", "asc")),
+    (snapshot) => {
+      daftarTransaksi = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+      daftarTransaksi.sort((a, b) => {
+        const tanggalCompare = String(a.tanggal || "").localeCompare(String(b.tanggal || ""));
+        if (tanggalCompare !== 0) return tanggalCompare;
+        return String(a.createdAtIso || "").localeCompare(String(b.createdAtIso || ""));
+      });
+      renderTabel();
+      updateUserNotice();
+    },
+    () => {
+      daftarTransaksi = [];
+      renderTabel();
+    }
+  );
+
+  unsubscribeMeta = onSnapshot(doc(db, "meta", "app"), (docSnap) => {
+    const data = docSnap.exists() ? docSnap.data() : {};
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data.lastUpdate || "")) {
+      lastUpdateIso = data.lastUpdate;
+    }
+    updateUserNotice();
+  });
+
+  if (isAdmin()) {
+    unsubscribeLoginHistory = onSnapshot(
+      query(collection(db, "loginHistory"), orderBy("loginAt", "desc"), limit(50)),
+      (snapshot) => {
+        loginHistory = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+        renderLoginTicker();
+      },
+      () => {
+        loginHistory = [];
+        renderLoginTicker();
+      }
+    );
   }
+}
+
+async function migrateLocalTransactionsIfNeeded() {
+  if (!isAdmin() || localStorage.getItem(MIGRATED_KEY) === "1") return;
+
+  const existing = await getDocs(query(collection(db, "transactions"), limit(1)));
+  if (!existing.empty) {
+    localStorage.setItem(MIGRATED_KEY, "1");
+    return;
+  }
+
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return;
+
+  let localTransaksi = [];
+  try {
+    const parsed = JSON.parse(saved);
+    localTransaksi = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return;
+  }
+  if (localTransaksi.length === 0) return;
+
+  const batch = writeBatch(db);
+  const baseTime = Date.now();
+  localTransaksi.forEach((item, index) => {
+    const ref = doc(collection(db, "transactions"));
+    batch.set(ref, {
+      tanggal: item.tanggal,
+      keterangan: item.keterangan,
+      debit: Number(item.debit) || 0,
+      kredit: Number(item.kredit) || 0,
+      createdAtIso: new Date(baseTime + index).toISOString(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  });
+
+  const savedLastUpdate = localStorage.getItem(LAST_UPDATE_KEY);
+  batch.set(doc(db, "meta", "app"), {
+    lastUpdate: /^\d{4}-\d{2}-\d{2}$/.test(savedLastUpdate || "") ? savedLastUpdate : getTodayIso(),
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+
+  await batch.commit();
+  localStorage.setItem(MIGRATED_KEY, "1");
 }
 
 function formatLoginTime(isoDateTime) {
@@ -249,7 +323,7 @@ function formatLoginTime(isoDateTime) {
 }
 
 function renderLoginTicker() {
-  const history = loadLoginHistory().slice(0, 10);
+  const history = loginHistory.slice(0, 10);
   if (history.length === 0) {
     loginTickerText.textContent = "Riwayat Login: belum ada riwayat login tercatat.";
     return;
@@ -457,7 +531,7 @@ function buildCashReportLines() {
 }
 
 function buildUserReportLines() {
-  const history = loadLoginHistory();
+  const history = loginHistory;
   const lines = [
     { text: "KAS P2U PAM 1", font: "F2", size: 16, gap: 22 },
     { text: "Laporan User - Riwayat Login", font: "F2", size: 12, gap: 18 },
@@ -498,6 +572,7 @@ function updateAuthView() {
     appView.classList.add("hidden");
     modalTambah.classList.add("hidden");
     modalHapus.classList.add("hidden");
+    modalLaporan.classList.add("hidden");
     loginTicker.classList.add("hidden");
     selectedId = null;
     return;
@@ -530,36 +605,40 @@ function updateAuthView() {
   renderTabel();
 }
 
-formLogin.addEventListener("submit", (e) => {
+formLogin.addEventListener("submit", async (e) => {
   e.preventDefault();
   const usernameInput = loginUsername.value.trim().toLowerCase();
   const passwordInput = loginPassword.value;
+  const email = emailForUsername(usernameInput);
 
-  const matchedUser = ACCOUNTS.find(
-    (acc) => acc.username.toLowerCase() === usernameInput && acc.password === passwordInput
-  );
-
-  if (!matchedUser) {
-    errorLogin.textContent = "Username atau password salah. Silakan coba lagi.";
-    errorLogin.classList.remove("hidden");
+  try {
+    await signInWithEmailAndPassword(auth, email, passwordInput);
+    errorLogin.classList.add("hidden");
+    formLogin.reset();
     return;
+  } catch (signInError) {
+    const legacyUser = LEGACY_ACCOUNTS.find(
+      (acc) => acc.username.toLowerCase() === usernameInput && acc.password === passwordInput
+    );
+    if (legacyUser) {
+      try {
+        await createUserWithEmailAndPassword(auth, email, passwordInput);
+        errorLogin.classList.add("hidden");
+        formLogin.reset();
+        return;
+      } catch (createError) {
+        // Lanjut ke pesan error umum di bawah.
+      }
+    }
   }
 
-  errorLogin.classList.add("hidden");
-  formLogin.reset();
-  const sessionUser = {
-    username: matchedUser.username,
-    name: matchedUser.name,
-    role: matchedUser.role
-  };
-  saveSession(sessionUser);
-  recordLoginHistory(sessionUser);
-  updateAuthView();
+  errorLogin.textContent = "Username atau password salah. Silakan coba lagi.";
+  errorLogin.classList.remove("hidden");
 });
 
-btnLogout.addEventListener("click", () => {
-  saveSession(null);
-  updateAuthView();
+btnLogout.addEventListener("click", async () => {
+  sessionStorage.removeItem(LOGIN_RECORDED_KEY);
+  await signOut(auth);
 });
 
 btnLaporanPdf.addEventListener("click", () => {
@@ -652,7 +731,7 @@ btnBatalTambah.addEventListener("click", () => {
   modalTambah.classList.add("hidden");
 });
 
-formTambah.addEventListener("submit", (e) => {
+formTambah.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!isAdmin()) return;
 
@@ -676,19 +755,25 @@ formTambah.addEventListener("submit", (e) => {
     return;
   }
 
-  const transaksiBaru = {
-    id: Date.now(),
-    tanggal,
-    keterangan,
-    debit,
-    kredit
-  };
-
-  daftarTransaksi.push(transaksiBaru);
-  saveTransaksi();
-  selectedId = null;
-  renderTabel();
-  modalTambah.classList.add("hidden");
+  try {
+    await addDoc(collection(db, "transactions"), {
+      tanggal,
+      keterangan,
+      debit,
+      kredit,
+      createdAtIso: new Date().toISOString(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    await setDoc(doc(db, "meta", "app"), {
+      lastUpdate: getTodayIso(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    selectedId = null;
+    modalTambah.classList.add("hidden");
+  } catch (error) {
+    tampilkanError("Gagal menyimpan transaksi. Periksa koneksi lalu coba lagi.");
+  }
 });
 
 function tampilkanError(pesan) {
@@ -722,8 +807,8 @@ btnBukaHapus.addEventListener("click", () => {
 selectHapus.addEventListener("change", updateDetailHapus);
 
 function updateDetailHapus() {
-  const idDipilih = Number(selectHapus.value);
-  const idx = daftarTransaksi.findIndex((t) => t.id === idDipilih);
+  const idDipilih = selectHapus.value;
+  const idx = daftarTransaksi.findIndex((t) => String(t.id) === idDipilih);
   if (idx === -1) return;
 
   const item = daftarTransaksi[idx];
@@ -735,16 +820,22 @@ function updateDetailHapus() {
   `;
 }
 
-btnKonfirmasiHapus.addEventListener("click", () => {
+btnKonfirmasiHapus.addEventListener("click", async () => {
   if (!isAdmin()) return;
-  const idDipilih = Number(selectHapus.value);
-  daftarTransaksi = daftarTransaksi.filter((t) => t.id !== idDipilih);
-  if (selectedId === idDipilih) {
-    selectedId = null;
+  const idDipilih = selectHapus.value;
+  try {
+    await deleteDoc(doc(db, "transactions", idDipilih));
+    await setDoc(doc(db, "meta", "app"), {
+      lastUpdate: getTodayIso(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    if (String(selectedId) === idDipilih) {
+      selectedId = null;
+    }
+    modalHapus.classList.add("hidden");
+  } catch (error) {
+    updateDetailHapus();
   }
-  saveTransaksi();
-  renderTabel();
-  modalHapus.classList.add("hidden");
 });
 
 btnBatalHapus.addEventListener("click", () => {
@@ -761,5 +852,43 @@ modalHapus.addEventListener("click", (e) => {
 });
 
 // Inisialisasi tampilan saat halaman dibuka
-ensureCurrentSessionRecorded();
+onAuthStateChanged(auth, async (firebaseUser) => {
+  if (!firebaseUser) {
+    currentUser = null;
+    daftarTransaksi = [];
+    loginHistory = [];
+    stopFirestoreListeners();
+    updateAuthView();
+    return;
+  }
+
+  const username = String(firebaseUser.email || "").split("@")[0].toLowerCase();
+  const profile = profileForUsername(username);
+  currentUser = {
+    uid: firebaseUser.uid,
+    username,
+    name: profile.name,
+    role: profile.role
+  };
+  updateAuthView();
+  startFirestoreListeners();
+
+  if (sessionStorage.getItem(LOGIN_RECORDED_KEY) !== firebaseUser.uid) {
+    try {
+      await recordLoginHistory(currentUser);
+      sessionStorage.setItem(LOGIN_RECORDED_KEY, firebaseUser.uid);
+    } catch (error) {
+      // Riwayat login gagal dicatat tidak menghalangi akses aplikasi.
+    }
+  }
+
+  if (isAdmin()) {
+    try {
+      await migrateLocalTransactionsIfNeeded();
+    } catch (error) {
+      // Migrasi data lokal gagal tidak menghalangi akses aplikasi.
+    }
+  }
+});
+
 updateAuthView();
