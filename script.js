@@ -75,8 +75,10 @@ const btnLogout = document.getElementById("btnLogout");
 const adminToolbar = document.getElementById("adminToolbar");
 const userNotice = document.getElementById("userNotice");
 const adminHint = document.getElementById("adminHint");
-const loginHistoryPanel = document.getElementById("loginHistoryPanel");
+const loginHistoryView = document.getElementById("loginHistoryView");
 const loginHistoryList = document.getElementById("loginHistoryList");
+const btnBukaRiwayatLogin = document.getElementById("btnBukaRiwayatLogin");
+const btnKembaliRiwayat = document.getElementById("btnKembaliRiwayat");
 
 // Elemen Tabel & Aksi Admin
 const tbodyKas = document.getElementById("tbodyKas");
@@ -255,6 +257,29 @@ function renderLoginHistory() {
   }).join("");
 }
 
+function showLoginHistoryPage() {
+  if (!isAdmin()) return;
+  loginView.classList.add("hidden");
+  appView.classList.add("hidden");
+  modalTambah.classList.add("hidden");
+  modalHapus.classList.add("hidden");
+  loginHistoryView.classList.remove("hidden");
+  renderLoginHistory();
+  window.scrollTo(0, 0);
+}
+
+function showAppPage() {
+  if (!currentUser) {
+    updateAuthView();
+    return;
+  }
+  loginHistoryView.classList.add("hidden");
+  loginView.classList.add("hidden");
+  appView.classList.remove("hidden");
+  renderTabel();
+  window.scrollTo(0, 0);
+}
+
 // --- Logika Autentikasi & Tampilan Per Role ---
 function updateAuthView() {
   if (!currentUser) {
@@ -262,12 +287,13 @@ function updateAuthView() {
     appView.classList.add("hidden");
     modalTambah.classList.add("hidden");
     modalHapus.classList.add("hidden");
-    loginHistoryPanel.classList.add("hidden");
+    loginHistoryView.classList.add("hidden");
     selectedId = null;
     return;
   }
 
   loginView.classList.add("hidden");
+  loginHistoryView.classList.add("hidden");
   appView.classList.remove("hidden");
 
   if (isAdmin()) {
@@ -276,8 +302,6 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Kelola Data)`;
     adminToolbar.classList.remove("hidden");
     adminHint.classList.remove("hidden");
-    loginHistoryPanel.classList.remove("hidden");
-    renderLoginHistory();
     userNotice.classList.add("hidden");
   } else {
     roleBadge.textContent = "Menu User";
@@ -285,7 +309,6 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
     adminHint.classList.add("hidden");
-    loginHistoryPanel.classList.add("hidden");
     updateUserNotice();
     userNotice.classList.remove("hidden");
     selectedId = null;
@@ -324,6 +347,14 @@ formLogin.addEventListener("submit", (e) => {
 btnLogout.addEventListener("click", () => {
   saveSession(null);
   updateAuthView();
+});
+
+btnBukaRiwayatLogin.addEventListener("click", () => {
+  showLoginHistoryPage();
+});
+
+btnKembaliRiwayat.addEventListener("click", () => {
+  showAppPage();
 });
 
 // --- Render Tabel Kas ---

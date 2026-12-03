@@ -204,23 +204,25 @@ body {
   color: #6b7280;
 }
 
-.login-history {
-  margin-top: 18px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 14px 16px;
-  background: #f9fafb;
+.history-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.login-history h2 {
-  font-size: 1rem;
+.history-header h1 {
+  font-size: 1.6rem;
   color: #111827;
-  margin-bottom: 10px;
 }
 
 .login-history-list {
   display: grid;
   gap: 8px;
+  margin-top: 18px;
 }
 
 .login-history-item {
