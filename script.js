@@ -5,7 +5,7 @@ const SESSION_KEY = "aplikasi_kas_session_v2";
 const ACCOUNTS = [
   {
     username: "admin",
-    password: "editansil",
+    password: "persiB1933",
     name: "Administrator",
     role: "admin" // Dapat mengelola: Lihat, Tambah, Hapus transaksi
   },
