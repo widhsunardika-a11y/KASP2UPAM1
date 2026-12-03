@@ -2,15 +2,18 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
-  signOut
+  signOut,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore,
   collection,
   doc,
   addDoc,
+  updateDoc,
   deleteDoc,
   setDoc,
   getDocs,
@@ -40,43 +43,8 @@ const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
 const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v2";
 
-// Akun lama dipakai sekali untuk membuat akun Firebase pada login pertama
-const LEGACY_ACCOUNTS = [
-  {
-    username: "admin",
-    password: "persiB1933",
-    name: "Administrator",
-    role: "admin" // Dapat mengelola: Lihat, Tambah, Hapus transaksi
-  },
-  {
-    username: "user",
-    password: "user123",
-    name: "User Pengamat",
-    role: "user" // Hanya dapat melihat tabel transaksi & saldo
-  },
-  {
-    username: "arya",
-    password: "Arya123",
-    name: "Arya",
-    role: "user" // Hanya dapat melihat tabel transaksi & saldo
-  },
-  {
-    username: "widhi",
-    password: "Widhi123",
-    name: "Widhi",
-    role: "user" // Hanya dapat melihat tabel transaksi & saldo
-  },
-  {
-    username: "wildan",
-    password: "Wildan123",
-    name: "Wildan",
-    role: "user" // Hanya dapat melihat tabel transaksi & saldo
-  }
-];
-
 const USER_PROFILES = {
   admin: { name: "Administrator", role: "admin" },
-  user: { name: "User Pengamat", role: "user" },
   arya: { name: "Arya", role: "user" },
   widhi: { name: "Widhi", role: "user" },
   wildan: { name: "Wildan", role: "user" }
@@ -103,6 +71,7 @@ const errorLogin = document.getElementById("errorLogin");
 const roleBadge = document.getElementById("roleBadge");
 const welcomeText = document.getElementById("welcomeText");
 const btnLogout = document.getElementById("btnLogout");
+const btnBukaPassword = document.getElementById("btnBukaPassword");
 const adminToolbar = document.getElementById("adminToolbar");
 const userNotice = document.getElementById("userNotice");
 const adminHint = document.getElementById("adminHint");
@@ -115,6 +84,7 @@ const saldoAkhirEl = document.getElementById("saldoAkhir");
 const totalSaldoMasukEl = document.getElementById("totalSaldoMasuk");
 const totalSaldoKeluarEl = document.getElementById("totalSaldoKeluar");
 const btnBukaTambah = document.getElementById("btnBukaTambah");
+const btnBukaEdit = document.getElementById("btnBukaEdit");
 const btnBukaHapus = document.getElementById("btnBukaHapus");
 const btnLaporanPdf = document.getElementById("btnLaporanPdf");
 const btnLaporanUser = document.getElementById("btnLaporanUser");
@@ -137,6 +107,27 @@ const inputDebit = document.getElementById("inputDebit");
 const inputKredit = document.getElementById("inputKredit");
 const errorTambah = document.getElementById("errorTambah");
 const btnBatalTambah = document.getElementById("btnBatalTambah");
+
+// Modal Edit
+const modalEdit = document.getElementById("modalEdit");
+const formEdit = document.getElementById("formEdit");
+const selectEdit = document.getElementById("selectEdit");
+const inputTanggalEdit = document.getElementById("inputTanggalEdit");
+const inputKeteranganEdit = document.getElementById("inputKeteranganEdit");
+const inputDebitEdit = document.getElementById("inputDebitEdit");
+const inputKreditEdit = document.getElementById("inputKreditEdit");
+const errorEdit = document.getElementById("errorEdit");
+const btnBatalEdit = document.getElementById("btnBatalEdit");
+
+// Modal Password
+const modalPassword = document.getElementById("modalPassword");
+const formPassword = document.getElementById("formPassword");
+const inputPasswordLama = document.getElementById("inputPasswordLama");
+const inputPasswordBaru = document.getElementById("inputPasswordBaru");
+const inputPasswordKonfirmasi = document.getElementById("inputPasswordKonfirmasi");
+const errorPassword = document.getElementById("errorPassword");
+const pesanPassword = document.getElementById("pesanPassword");
+const btnBatalPassword = document.getElementById("btnBatalPassword");
 
 // Modal Hapus
 const modalHapus = document.getElementById("modalHapus");
@@ -663,6 +654,8 @@ function updateAuthView() {
     loginView.classList.remove("hidden");
     appView.classList.add("hidden");
     modalTambah.classList.add("hidden");
+    modalEdit.classList.add("hidden");
+    modalPassword.classList.add("hidden");
     modalHapus.classList.add("hidden");
     modalLaporan.classList.add("hidden");
     loginTicker.classList.add("hidden");
@@ -709,19 +702,7 @@ formLogin.addEventListener("submit", async (e) => {
     formLogin.reset();
     return;
   } catch (signInError) {
-    const legacyUser = LEGACY_ACCOUNTS.find(
-      (acc) => acc.username.toLowerCase() === usernameInput && acc.password === passwordInput
-    );
-    if (legacyUser) {
-      try {
-        await createUserWithEmailAndPassword(auth, email, passwordInput);
-        errorLogin.classList.add("hidden");
-        formLogin.reset();
-        return;
-      } catch (createError) {
-        // Lanjut ke pesan error umum di bawah.
-      }
-    }
+    // Lanjut ke pesan error umum di bawah.
   }
 
   errorLogin.textContent = "Username atau password salah. Silakan coba lagi.";
@@ -731,6 +712,63 @@ formLogin.addEventListener("submit", async (e) => {
 btnLogout.addEventListener("click", async () => {
   sessionStorage.removeItem(LOGIN_RECORDED_KEY);
   await signOut(auth);
+});
+
+
+btnBukaPassword.addEventListener("click", () => {
+  if (!currentUser) return;
+  formPassword.reset();
+  errorPassword.classList.add("hidden");
+  pesanPassword.classList.add("hidden");
+  modalPassword.classList.remove("hidden");
+  inputPasswordLama.focus();
+});
+
+btnBatalPassword.addEventListener("click", () => {
+  modalPassword.classList.add("hidden");
+});
+
+formPassword.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+
+  const passwordLama = inputPasswordLama.value;
+  const passwordBaru = inputPasswordBaru.value;
+  const passwordKonfirmasi = inputPasswordKonfirmasi.value;
+
+  errorPassword.classList.add("hidden");
+  pesanPassword.classList.add("hidden");
+
+  if (passwordBaru.length < 6) {
+    errorPassword.textContent = "Password baru minimal 6 karakter.";
+    errorPassword.classList.remove("hidden");
+    return;
+  }
+
+  if (passwordBaru !== passwordKonfirmasi) {
+    errorPassword.textContent = "Password baru dan ulangannya tidak sama.";
+    errorPassword.classList.remove("hidden");
+    return;
+  }
+
+  if (passwordBaru === passwordLama) {
+    errorPassword.textContent = "Password baru harus berbeda dari password lama.";
+    errorPassword.classList.remove("hidden");
+    return;
+  }
+
+  try {
+    const credential = EmailAuthProvider.credential(auth.currentUser.email, passwordLama);
+    await reauthenticateWithCredential(auth.currentUser, credential);
+    await updatePassword(auth.currentUser, passwordBaru);
+    formPassword.reset();
+    pesanPassword.textContent = "Password berhasil diganti.";
+    pesanPassword.classList.remove("hidden");
+    setTimeout(() => modalPassword.classList.add("hidden"), 900);
+  } catch (error) {
+    errorPassword.textContent = "Gagal mengganti password. Periksa password lama lalu coba lagi.";
+    errorPassword.classList.remove("hidden");
+  }
 });
 
 btnLaporanPdf.addEventListener("click", () => {
@@ -766,11 +804,13 @@ function renderTabel() {
     saldoAkhirEl.textContent = formatRupiah(0);
     totalSaldoMasukEl.textContent = formatRupiah(0);
     totalSaldoKeluarEl.textContent = formatRupiah(0);
+    btnBukaEdit.disabled = true;
     btnBukaHapus.disabled = true;
     selectedId = null;
     return;
   }
 
+  btnBukaEdit.disabled = false;
   btnBukaHapus.disabled = false;
 
   daftarTransaksi.forEach((item, index) => {
@@ -873,6 +913,96 @@ function tampilkanError(pesan) {
   errorTambah.classList.remove("hidden");
 }
 
+
+// --- Alur Edit Transaksi (Khusus Admin) ---
+function tampilkanErrorEdit(pesan) {
+  errorEdit.textContent = pesan;
+  errorEdit.classList.remove("hidden");
+}
+
+function isiFormEdit() {
+  const item = daftarTransaksi.find((t) => String(t.id) === selectEdit.value);
+  if (!item) return;
+  inputTanggalEdit.value = item.tanggal || "";
+  inputKeteranganEdit.value = item.keterangan || "";
+  inputDebitEdit.value = Number(item.debit) || 0;
+  inputKreditEdit.value = Number(item.kredit) || 0;
+  errorEdit.classList.add("hidden");
+}
+
+btnBukaEdit.addEventListener("click", () => {
+  if (!isAdmin() || daftarTransaksi.length === 0) return;
+
+  selectEdit.innerHTML = "";
+  daftarTransaksi.forEach((item, index) => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    const nominal = item.debit > 0
+      ? `Debit ${formatRupiah(item.debit)}`
+      : `Kredit ${formatRupiah(item.kredit)}`;
+    option.textContent = `No. ${index + 1} - ${formatTanggal(item.tanggal)} - ${item.keterangan} (${nominal})`;
+    selectEdit.appendChild(option);
+  });
+
+  if (selectedId && daftarTransaksi.some((t) => String(t.id) === String(selectedId))) {
+    selectEdit.value = String(selectedId);
+  }
+
+  isiFormEdit();
+  modalEdit.classList.remove("hidden");
+  inputKeteranganEdit.focus();
+});
+
+selectEdit.addEventListener("change", isiFormEdit);
+
+btnBatalEdit.addEventListener("click", () => {
+  modalEdit.classList.add("hidden");
+});
+
+formEdit.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!isAdmin()) return;
+
+  const idDipilih = selectEdit.value;
+  const tanggal = inputTanggalEdit.value;
+  const keterangan = inputKeteranganEdit.value.trim();
+  const debit = Number(inputDebitEdit.value) || 0;
+  const kredit = Number(inputKreditEdit.value) || 0;
+
+  if (!idDipilih || !tanggal || !keterangan) {
+    tampilkanErrorEdit("Transaksi, tanggal, dan keterangan wajib diisi.");
+    return;
+  }
+
+  if (debit <= 0 && kredit <= 0) {
+    tampilkanErrorEdit("Isi nominal Debit atau Kredit lebih dari 0.");
+    return;
+  }
+
+  if (debit > 0 && kredit > 0) {
+    tampilkanErrorEdit("Isi salah satu saja: Debit (Kas Masuk) atau Kredit (Kas Keluar).");
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, "transactions", idDipilih), {
+      tanggal,
+      keterangan,
+      debit,
+      kredit,
+      updatedAt: serverTimestamp()
+    });
+    await setDoc(doc(db, "meta", "app"), {
+      lastUpdate: getTodayIso(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    selectedId = idDipilih;
+    modalEdit.classList.add("hidden");
+  } catch (error) {
+    tampilkanErrorEdit("Gagal menyimpan perubahan. Periksa koneksi lalu coba lagi.");
+  }
+});
+
 // --- Alur Hapus Transaksi (Khusus Admin) ---
 btnBukaHapus.addEventListener("click", () => {
   if (!isAdmin() || daftarTransaksi.length === 0) return;
@@ -941,6 +1071,14 @@ modalTambah.addEventListener("click", (e) => {
 
 modalHapus.addEventListener("click", (e) => {
   if (e.target === modalHapus) modalHapus.classList.add("hidden");
+});
+
+modalEdit.addEventListener("click", (e) => {
+  if (e.target === modalEdit) modalEdit.classList.add("hidden");
+});
+
+modalPassword.addEventListener("click", (e) => {
+  if (e.target === modalPassword) modalPassword.classList.add("hidden");
 });
 
 // Inisialisasi tampilan saat halaman dibuka

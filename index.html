@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261204-0042" />
+  <link rel="stylesheet" href="style.css?v=20261204-0112" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -52,7 +52,10 @@
         <span id="roleBadge" class="role-badge">Admin</span>
         <span id="welcomeText" class="welcome-text">Halo, Admin</span>
       </div>
-      <button id="btnLogout" class="btn btn-outline" type="button">Keluar</button>
+      <div class="topbar-actions">
+        <button id="btnBukaPassword" class="btn btn-outline" type="button">Ganti Password</button>
+        <button id="btnLogout" class="btn btn-outline" type="button">Keluar</button>
+      </div>
     </nav>
 
     <header class="app-header">
@@ -83,6 +86,9 @@
       <button id="btnBukaTambah" class="btn btn-primary" type="button">
         + Tambah Transaksi
       </button>
+      <button id="btnBukaEdit" class="btn btn-secondary" type="button">
+        Edit Transaksi
+      </button>
       <button id="btnBukaHapus" class="btn btn-danger" type="button">
         Hapus Transaksi
       </button>
@@ -98,7 +104,7 @@
     <div id="userNotice" class="readonly-banner hidden"></div>
 
     <p id="adminHint" class="table-hint hidden">
-      Tip: Klik salah satu baris transaksi untuk memilihnya sebelum menekan <strong>Hapus Transaksi</strong>.
+      Tip: Klik salah satu baris transaksi untuk memilihnya sebelum menekan <strong>Edit Transaksi</strong> atau <strong>Hapus Transaksi</strong>.
     </p>
 
 
@@ -164,6 +170,49 @@
     </div>
   </div>
 
+  <!-- Modal Edit Transaksi (Khusus Admin) -->
+  <div id="modalEdit" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulEdit">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulEdit">Edit Transaksi</h2>
+      </div>
+      <form id="formEdit" class="modal-body">
+        <div class="form-group">
+          <label for="selectEdit">Pilih Transaksi</label>
+          <select id="selectEdit"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="inputTanggalEdit">Tanggal</label>
+          <input type="date" id="inputTanggalEdit" required />
+        </div>
+
+        <div class="form-group">
+          <label for="inputKeteranganEdit">Keterangan</label>
+          <input type="text" id="inputKeteranganEdit" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputDebitEdit">Debit (Kas Masuk)</label>
+            <input type="number" id="inputDebitEdit" min="0" step="100" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label for="inputKreditEdit">Kredit (Kas Keluar)</label>
+            <input type="number" id="inputKreditEdit" min="0" step="100" placeholder="0" />
+          </div>
+        </div>
+
+        <p id="errorEdit" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+          <button type="button" id="btnBatalEdit" class="btn btn-secondary">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Hapus Transaksi (Khusus Admin) -->
   <div id="modalHapus" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulHapus">
     <div class="modal-card">
@@ -186,6 +235,37 @@
     </div>
   </div>
 
+  <!-- Modal Ganti Password -->
+  <div id="modalPassword" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulPassword">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulPassword">Ganti Password</h2>
+      </div>
+      <form id="formPassword" class="modal-body">
+        <div class="form-group">
+          <label for="inputPasswordLama">Password Lama</label>
+          <input type="password" id="inputPasswordLama" autocomplete="current-password" required />
+        </div>
+        <div class="form-group">
+          <label for="inputPasswordBaru">Password Baru</label>
+          <input type="password" id="inputPasswordBaru" autocomplete="new-password" minlength="6" required />
+        </div>
+        <div class="form-group">
+          <label for="inputPasswordKonfirmasi">Ulangi Password Baru</label>
+          <input type="password" id="inputPasswordKonfirmasi" autocomplete="new-password" minlength="6" required />
+        </div>
+
+        <p id="errorPassword" class="error-text hidden"></p>
+        <p id="pesanPassword" class="success-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Ganti Password</button>
+          <button type="button" id="btnBatalPassword" class="btn btn-secondary">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Menu Laporan PDF (Khusus Admin) -->
   <div id="modalLaporan" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulLaporan">
     <div class="modal-card">
@@ -205,6 +285,6 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=20261204-0105"></script>
+  <script type="module" src="script.js?v=20261204-0112"></script>
 </body>
 </html>
