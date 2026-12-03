@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261204-0013" />
+  <link rel="stylesheet" href="style.css?v=20261204-0038" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -187,6 +187,25 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261204-0035"></script>
+  <!-- Modal Menu Laporan PDF (Khusus Admin) -->
+  <div id="modalLaporan" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulLaporan">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulLaporan">Laporan PDF</h2>
+      </div>
+      <div class="modal-body">
+        <p id="reportFileName" class="report-file-name"></p>
+        <iframe id="reportPreview" class="report-preview" title="Pratinjau laporan PDF"></iframe>
+        <p id="reportShareNote" class="report-note">Pilih Download PDF untuk menyimpan file, atau Share / Email untuk mengirim PDF.</p>
+        <div class="report-actions">
+          <a id="btnDownloadReport" class="btn btn-primary" href="#" download>Download PDF</a>
+          <button type="button" id="btnShareReport" class="btn btn-secondary">Share / Email</button>
+          <button type="button" id="btnCloseReport" class="btn btn-outline">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=20261204-0038"></script>
 </body>
 </html>

@@ -87,6 +87,15 @@ const btnBukaTambah = document.getElementById("btnBukaTambah");
 const btnBukaHapus = document.getElementById("btnBukaHapus");
 const btnLaporanPdf = document.getElementById("btnLaporanPdf");
 const btnLaporanUser = document.getElementById("btnLaporanUser");
+const modalLaporan = document.getElementById("modalLaporan");
+const judulLaporan = document.getElementById("judulLaporan");
+const reportFileName = document.getElementById("reportFileName");
+const reportPreview = document.getElementById("reportPreview");
+const reportShareNote = document.getElementById("reportShareNote");
+const btnDownloadReport = document.getElementById("btnDownloadReport");
+const btnShareReport = document.getElementById("btnShareReport");
+const btnCloseReport = document.getElementById("btnCloseReport");
+let currentReportPdf = null;
 
 // Modal Tambah
 const modalTambah = document.getElementById("modalTambah");
@@ -349,29 +358,58 @@ function buildPdf(lines) {
   return pdf;
 }
 
-function downloadPdf(filename, lines) {
+function closeReportMenu() {
+  modalLaporan.classList.add("hidden");
+  reportPreview.removeAttribute("src");
+  if (currentReportPdf) {
+    URL.revokeObjectURL(currentReportPdf.url);
+    currentReportPdf = null;
+  }
+}
+
+function openReportMenu(filename, lines, title) {
   if (!isAdmin()) return;
+  if (currentReportPdf) {
+    URL.revokeObjectURL(currentReportPdf.url);
+  }
   const blob = new Blob([buildPdf(lines)], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  currentReportPdf = { filename, blob, url, title };
+  judulLaporan.textContent = title;
+  reportFileName.textContent = filename;
+  reportPreview.src = url;
+  reportShareNote.textContent = "Pilih Download PDF untuk menyimpan file, atau Share / Email untuk mengirim PDF.";
+  btnDownloadReport.href = url;
+  btnDownloadReport.download = filename;
+  modalLaporan.classList.remove("hidden");
+}
 
-  if (isMobile) {
-    const opened = window.open(url, "_blank");
-    if (!opened) {
-      window.location.href = url;
+async function shareCurrentReport() {
+  if (!currentReportPdf) return;
+  const { filename, blob, title } = currentReportPdf;
+  const file = new File([blob], filename, { type: "application/pdf" });
+  const shareData = {
+    title,
+    text: `${title} KAS P2U PAM 1`,
+    files: [file]
+  };
+
+  if (navigator.canShare && navigator.canShare(shareData)) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
     }
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    return;
   }
 
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  reportShareNote.textContent = "Browser ini tidak mendukung kirim lampiran langsung. PDF akan diunduh, lalu aplikasi email dibuka; lampirkan file PDF yang baru diunduh.";
+  btnDownloadReport.click();
+  const subject = encodeURIComponent(`${title} KAS P2U PAM 1`);
+  const body = encodeURIComponent(`Terlampir ${title} KAS P2U PAM 1. Jika lampiran belum otomatis terpasang, lampirkan file ${filename} yang baru diunduh.`);
+  setTimeout(() => {
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  }, 400);
 }
 
 function buildCashReportLines() {
@@ -525,11 +563,17 @@ btnLogout.addEventListener("click", () => {
 });
 
 btnLaporanPdf.addEventListener("click", () => {
-  downloadPdf(`laporan-kas-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildCashReportLines());
+  openReportMenu(`laporan-kas-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildCashReportLines(), "Laporan Kas PDF");
 });
 
 btnLaporanUser.addEventListener("click", () => {
-  downloadPdf(`laporan-user-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildUserReportLines());
+  openReportMenu(`laporan-user-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildUserReportLines(), "Laporan User PDF");
+});
+
+btnShareReport.addEventListener("click", shareCurrentReport);
+btnCloseReport.addEventListener("click", closeReportMenu);
+modalLaporan.addEventListener("click", (e) => {
+  if (e.target === modalLaporan) closeReportMenu();
 });
 
 // --- Render Tabel Kas ---
