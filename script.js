@@ -200,12 +200,94 @@ function profileForUsername(username) {
   return USER_PROFILES[username] || { name: username, role: "user" };
 }
 
+function detectBrowserName(userAgent) {
+  const ua = String(userAgent || "");
+  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+  if (/Edg\//i.test(ua)) return "Microsoft Edge";
+  if (/OPR\/|Opera/i.test(ua)) return "Opera";
+  if (/Firefox\//i.test(ua)) return "Firefox";
+  if (/CriOS\//i.test(ua)) return "Chrome";
+  if (/Chrome\//i.test(ua)) return "Chrome";
+  if (/Safari\//i.test(ua)) return "Safari";
+  return "Browser lain";
+}
+
+function detectDeviceType(userAgent) {
+  if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") {
+    return navigator.userAgentData.mobile ? "HP" : "PC";
+  }
+  return /Android|iPhone|iPad|iPod|Mobile|Windows Phone|BlackBerry|Tablet/i.test(String(userAgent || "")) ? "HP" : "PC";
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs = 3500) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) return null;
+    return await response.json();
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function getLoginContext() {
+  const userAgent = navigator.userAgent || "";
+  const context = {
+    ip: "-",
+    browser: detectBrowserName(userAgent),
+    deviceType: detectDeviceType(userAgent),
+    location: "-",
+    userAgent
+  };
+
+  try {
+    if (navigator.brave && await navigator.brave.isBrave()) {
+      context.browser = "Brave";
+    }
+  } catch (e) {
+    // Deteksi Brave bersifat opsional.
+  }
+
+  try {
+    const data = await fetchJsonWithTimeout("https://ipapi.co/json/");
+    if (data) {
+      context.ip = data.ip || context.ip;
+      const locationParts = [data.city, data.region, data.country_name].filter(Boolean);
+      if (locationParts.length > 0) {
+        context.location = locationParts.join(", ");
+      }
+    }
+  } catch (e) {
+    // Lokasi dari IP bersifat perkiraan dan boleh gagal tanpa menghalangi login.
+  }
+
+  if (context.ip === "-") {
+    try {
+      const ipData = await fetchJsonWithTimeout("https://api64.ipify.org?format=json");
+      if (ipData && ipData.ip) {
+        context.ip = ipData.ip;
+      }
+    } catch (e) {
+      // IP tetap "-" jika layanan IP tidak terjangkau.
+    }
+  }
+
+  return context;
+}
+
 async function recordLoginHistory(user) {
   if (!user) return;
+  const loginContext = await getLoginContext();
   await addDoc(collection(db, "loginHistory"), {
     username: user.username,
     name: user.name,
     role: user.role,
+    ip: loginContext.ip,
+    browser: loginContext.browser,
+    deviceType: loginContext.deviceType,
+    location: loginContext.location,
+    userAgent: loginContext.userAgent,
     loginAt: new Date().toISOString(),
     createdAt: serverTimestamp()
   });
@@ -332,7 +414,7 @@ function renderLoginTicker() {
   const items = history.map((item) => {
     const name = item.name || item.username || "-";
     const username = item.username ? ` (@${item.username})` : "";
-    return `${name}${username} masuk ${formatLoginTime(item.loginAt)}`;
+    return `${name}${username} masuk ${formatLoginTime(item.loginAt)} (${item.deviceType || "-"}, ${item.browser || "-"}, IP ${item.ip || "-"}, ${item.location || "-"})`;
   });
   loginTickerText.textContent = `Riwayat Login: ${items.join(" • ")}`;
 }
@@ -535,7 +617,8 @@ function buildUserReportLines() {
   const lines = [
     { text: "KAS P2U PAM 1", font: "F2", size: 16, gap: 22 },
     { text: "Laporan User - Riwayat Login", font: "F2", size: 12, gap: 18 },
-    { text: `Tanggal cetak: ${formatLoginTime(new Date().toISOString())}`, size: 10, gap: 20 },
+    { text: `Tanggal cetak: ${formatLoginTime(new Date().toISOString())}`, size: 10, gap: 16 },
+    { text: "Lokasi berdasarkan IP (perkiraan kota/wilayah).", size: 9, gap: 18 },
     { text: ["No".padStart(3), "Nama".padEnd(22), "Username".padEnd(16), "Role".padEnd(14), "Waktu Login".padEnd(30)].join(" "), font: "F3", size: 7.5 },
     { text: "-".repeat(89), font: "F3", size: 7.5 }
   ];
@@ -557,6 +640,15 @@ function buildUserReportLines() {
           lineIndex === 0 ? roleLabel.padEnd(14) : " ".repeat(14),
           lineIndex === 0 ? formatLoginTime(item.loginAt).slice(0, 30).padEnd(30) : " ".repeat(30)
         ].join(" "),
+        font: "F3",
+        size: 7.5
+      });
+    });
+
+    const detailText = `IP: ${item.ip || "-"} | Browser: ${item.browser || "-"} | Perangkat: ${item.deviceType || "-"} | Lokasi: ${item.location || "-"}`;
+    wrapText(detailText, 85).forEach((detail) => {
+      lines.push({
+        text: `    ${detail}`,
         font: "F3",
         size: 7.5
       });
