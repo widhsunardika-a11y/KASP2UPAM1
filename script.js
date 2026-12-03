@@ -14,6 +14,24 @@ const ACCOUNTS = [
     password: "user123",
     name: "User Pengamat",
     role: "user" // Hanya dapat melihat tabel transaksi & saldo
+  },
+  {
+    username: "arya",
+    password: "Arya123",
+    name: "Arya",
+    role: "user" // Hanya dapat melihat tabel transaksi & saldo
+  },
+  {
+    username: "widhi",
+    password: "Widhi123",
+    name: "Widhi",
+    role: "user" // Hanya dapat melihat tabel transaksi & saldo
+  },
+  {
+    username: "wildan",
+    password: "Wildan123",
+    name: "Wildan",
+    role: "user" // Hanya dapat melihat tabel transaksi & saldo
   }
 ];
 
