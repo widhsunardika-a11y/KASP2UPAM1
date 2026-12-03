@@ -77,6 +77,8 @@ const adminHint = document.getElementById("adminHint");
 // Elemen Tabel & Aksi Admin
 const tbodyKas = document.getElementById("tbodyKas");
 const saldoAkhirEl = document.getElementById("saldoAkhir");
+const totalSaldoMasukEl = document.getElementById("totalSaldoMasuk");
+const totalSaldoKeluarEl = document.getElementById("totalSaldoKeluar");
 const btnBukaTambah = document.getElementById("btnBukaTambah");
 const btnBukaHapus = document.getElementById("btnBukaHapus");
 
@@ -257,6 +259,8 @@ btnLogout.addEventListener("click", () => {
 function renderTabel() {
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
+  let totalSaldoMasuk = 0;
+  let totalSaldoKeluar = 0;
 
   if (daftarTransaksi.length === 0) {
     const emptyMsg = isAdmin()
@@ -268,6 +272,8 @@ function renderTabel() {
       </tr>
     `;
     saldoAkhirEl.textContent = formatRupiah(0);
+    totalSaldoMasukEl.textContent = formatRupiah(0);
+    totalSaldoKeluarEl.textContent = formatRupiah(0);
     btnBukaHapus.disabled = true;
     selectedId = null;
     return;
@@ -278,6 +284,8 @@ function renderTabel() {
   daftarTransaksi.forEach((item, index) => {
     const debit = Number(item.debit) || 0;
     const kredit = Number(item.kredit) || 0;
+    totalSaldoMasuk += debit;
+    totalSaldoKeluar += kredit;
     saldoBerjalan += debit - kredit;
 
     const tr = document.createElement("tr");
@@ -305,6 +313,8 @@ function renderTabel() {
   });
 
   saldoAkhirEl.textContent = formatRupiah(saldoBerjalan);
+  totalSaldoMasukEl.textContent = formatRupiah(totalSaldoMasuk);
+  totalSaldoKeluarEl.textContent = formatRupiah(totalSaldoKeluar);
 }
 
 // --- Alur Tambah Transaksi (Khusus Admin) ---

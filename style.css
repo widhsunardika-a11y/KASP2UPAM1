@@ -131,12 +131,32 @@ body {
   color: #6b7280;
 }
 
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  flex: 1 1 520px;
+}
+
 .saldo-card {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   border-radius: 10px;
   padding: 12px 18px;
   text-align: right;
+}
+
+.saldo-card.keluar {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+
+.saldo-card.keluar .saldo-label {
+  color: #9f1239;
+}
+
+.saldo-card.keluar .saldo-value {
+  color: #be123c;
 }
 
 .saldo-label {
