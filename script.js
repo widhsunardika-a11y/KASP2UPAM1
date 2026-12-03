@@ -1,6 +1,8 @@
 const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const SESSION_KEY = "aplikasi_kas_session_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
+const LOGIN_HISTORY_KEY = "aplikasi_kas_login_history_v2";
+const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v2";
 
 // Daftar akun pengguna dan hak akses (role)
 const ACCOUNTS = [
@@ -73,6 +75,8 @@ const btnLogout = document.getElementById("btnLogout");
 const adminToolbar = document.getElementById("adminToolbar");
 const userNotice = document.getElementById("userNotice");
 const adminHint = document.getElementById("adminHint");
+const loginHistoryPanel = document.getElementById("loginHistoryPanel");
+const loginHistoryList = document.getElementById("loginHistoryList");
 
 // Elemen Tabel & Aksi Admin
 const tbodyKas = document.getElementById("tbodyKas");
@@ -119,6 +123,7 @@ function saveSession(user) {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
   } else {
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(LOGIN_RECORDED_KEY);
   }
 }
 
@@ -190,6 +195,66 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
+function loadLoginHistory() {
+  const saved = localStorage.getItem(LOGIN_HISTORY_KEY);
+  if (!saved) return [];
+  try {
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function recordLoginHistory(user) {
+  if (!user) return;
+  const history = loadLoginHistory();
+  history.unshift({
+    username: user.username,
+    name: user.name,
+    role: user.role,
+    loginAt: new Date().toISOString()
+  });
+  localStorage.setItem(LOGIN_HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
+  sessionStorage.setItem(LOGIN_RECORDED_KEY, user.username);
+}
+
+function ensureCurrentSessionRecorded() {
+  if (currentUser && sessionStorage.getItem(LOGIN_RECORDED_KEY) !== currentUser.username) {
+    recordLoginHistory(currentUser);
+  }
+}
+
+function formatLoginTime(isoDateTime) {
+  const date = new Date(isoDateTime);
+  if (Number.isNaN(date.getTime())) return "-";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(date);
+}
+
+function renderLoginHistory() {
+  const history = loadLoginHistory();
+  if (history.length === 0) {
+    loginHistoryList.innerHTML = `<p class="login-history-empty">Belum ada riwayat login tercatat.</p>`;
+    return;
+  }
+
+  loginHistoryList.innerHTML = history.map((item) => {
+    const roleLabel = item.role === "admin" ? "Administrator" : "User";
+    return `
+      <div class="login-history-item">
+        <span class="login-history-name">${escapeHtml(item.name || item.username || "-")}</span>
+        <span class="login-history-meta">@${escapeHtml(item.username || "-")} • ${roleLabel} • ${formatLoginTime(item.loginAt)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
 // --- Logika Autentikasi & Tampilan Per Role ---
 function updateAuthView() {
   if (!currentUser) {
@@ -197,6 +262,7 @@ function updateAuthView() {
     appView.classList.add("hidden");
     modalTambah.classList.add("hidden");
     modalHapus.classList.add("hidden");
+    loginHistoryPanel.classList.add("hidden");
     selectedId = null;
     return;
   }
@@ -210,6 +276,8 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Kelola Data)`;
     adminToolbar.classList.remove("hidden");
     adminHint.classList.remove("hidden");
+    loginHistoryPanel.classList.remove("hidden");
+    renderLoginHistory();
     userNotice.classList.add("hidden");
   } else {
     roleBadge.textContent = "Menu User";
@@ -217,6 +285,7 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
     adminHint.classList.add("hidden");
+    loginHistoryPanel.classList.add("hidden");
     updateUserNotice();
     userNotice.classList.remove("hidden");
     selectedId = null;
@@ -242,11 +311,13 @@ formLogin.addEventListener("submit", (e) => {
 
   errorLogin.classList.add("hidden");
   formLogin.reset();
-  saveSession({
+  const sessionUser = {
     username: matchedUser.username,
     name: matchedUser.name,
     role: matchedUser.role
-  });
+  };
+  saveSession(sessionUser);
+  recordLoginHistory(sessionUser);
   updateAuthView();
 });
 
@@ -440,4 +511,5 @@ modalHapus.addEventListener("click", (e) => {
 });
 
 // Inisialisasi tampilan saat halaman dibuka
+ensureCurrentSessionRecorded();
 updateAuthView();

@@ -204,6 +204,51 @@ body {
   color: #6b7280;
 }
 
+.login-history {
+  margin-top: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #f9fafb;
+}
+
+.login-history h2 {
+  font-size: 1rem;
+  color: #111827;
+  margin-bottom: 10px;
+}
+
+.login-history-list {
+  display: grid;
+  gap: 8px;
+}
+
+.login-history-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.login-history-name {
+  font-weight: 700;
+  color: #111827;
+}
+
+.login-history-meta {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.login-history-empty {
+  font-size: 0.88rem;
+  color: #6b7280;
+}
+
 .btn {
   border: none;
   border-radius: 8px;
