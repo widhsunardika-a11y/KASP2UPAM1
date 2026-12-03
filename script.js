@@ -16,6 +16,7 @@ import {
   updateDoc,
   deleteDoc,
   setDoc,
+  getDoc,
   getDocs,
   query,
   orderBy,
@@ -42,13 +43,6 @@ const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
 const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v3";
-
-const USER_PROFILES = {
-  admin: { name: "Administrator", role: "admin" },
-  arya: { name: "Arya", role: "user" },
-  widhi: { name: "Widhi", role: "user" },
-  wildan: { name: "Wildan", role: "user" }
-};
 
 let daftarTransaksi = [];
 let loginHistory = [];
@@ -186,8 +180,18 @@ function emailForUsername(username) {
   return `${username}@ledgerp2u.app`;
 }
 
-function profileForUsername(username) {
-  return USER_PROFILES[username] || { name: username, role: "user" };
+async function loadUserProfile(firebaseUser) {
+  const roleSnap = await getDoc(doc(db, "roles", firebaseUser.uid));
+  if (!roleSnap.exists()) return null;
+  const data = roleSnap.data();
+  if (!data || typeof data.username !== "string" || typeof data.name !== "string") return null;
+  if (data.role !== "admin" && data.role !== "user") return null;
+  return {
+    uid: firebaseUser.uid,
+    username: data.username,
+    name: data.name,
+    role: data.role
+  };
 }
 
 function detectBrowserName(userAgent) {
@@ -1119,14 +1123,20 @@ onAuthStateChanged(auth, async (firebaseUser) => {
     return;
   }
 
-  const username = String(firebaseUser.email || "").split("@")[0].toLowerCase();
-  const profile = profileForUsername(username);
-  currentUser = {
-    uid: firebaseUser.uid,
-    username,
-    name: profile.name,
-    role: profile.role
-  };
+  const profile = await loadUserProfile(firebaseUser);
+  if (!profile) {
+    currentUser = null;
+    daftarTransaksi = [];
+    loginHistory = [];
+    stopFirestoreListeners();
+    updateAuthView();
+    errorLogin.textContent = "Akun ini belum diberi akses.";
+    errorLogin.classList.remove("hidden");
+    await signOut(auth);
+    return;
+  }
+
+  currentUser = profile;
   updateAuthView();
   startFirestoreListeners();
 
