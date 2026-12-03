@@ -41,7 +41,7 @@ const db = getFirestore(firebaseApp);
 const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
-const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v2";
+const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v3";
 
 const USER_PROFILES = {
   admin: { name: "Administrator", role: "admin" },
@@ -253,6 +253,21 @@ async function getLoginContext() {
     // Lokasi dari IP bersifat perkiraan dan boleh gagal tanpa menghalangi login.
   }
 
+  if (context.ip === "-" || context.location === "-") {
+    try {
+      const data = await fetchJsonWithTimeout("https://ipwho.is/");
+      if (data && data.success !== false) {
+        context.ip = data.ip || context.ip;
+        const locationParts = [data.city, data.region, data.country].filter(Boolean);
+        if (locationParts.length > 0) {
+          context.location = locationParts.join(", ");
+        }
+      }
+    } catch (e) {
+      // Layanan lokasi cadangan bersifat opsional.
+    }
+  }
+
   if (context.ip === "-") {
     try {
       const ipData = await fetchJsonWithTimeout("https://api64.ipify.org?format=json");
@@ -395,6 +410,22 @@ function formatLoginTime(isoDateTime) {
   }).format(date);
 }
 
+function hasLoginContext(item) {
+  return [item.ip, item.browser, item.deviceType, item.location].some((value) => value && value !== "-");
+}
+
+function formatLoginContextDetail(item) {
+  if (!hasLoginContext(item)) {
+    return "Detail perangkat: belum tercatat (login sebelum fitur IP/perangkat aktif)";
+  }
+  return `IP: ${item.ip || "-"} | Browser: ${item.browser || "-"} | Perangkat: ${item.deviceType || "-"} | Lokasi: ${item.location || "-"}`;
+}
+
+function formatLoginContextTicker(item) {
+  if (!hasLoginContext(item)) return "";
+  return ` (${item.deviceType || "-"}, ${item.browser || "-"}, IP ${item.ip || "-"}, ${item.location || "-"})`;
+}
+
 function renderLoginTicker() {
   const history = loginHistory.slice(0, 10);
   if (history.length === 0) {
@@ -405,7 +436,7 @@ function renderLoginTicker() {
   const items = history.map((item) => {
     const name = item.name || item.username || "-";
     const username = item.username ? ` (@${item.username})` : "";
-    return `${name}${username} masuk ${formatLoginTime(item.loginAt)} (${item.deviceType || "-"}, ${item.browser || "-"}, IP ${item.ip || "-"}, ${item.location || "-"})`;
+    return `${name}${username} masuk ${formatLoginTime(item.loginAt)}${formatLoginContextTicker(item)}`;
   });
   loginTickerText.textContent = `Riwayat Login: ${items.join(" • ")}`;
 }
@@ -636,7 +667,7 @@ function buildUserReportLines() {
       });
     });
 
-    const detailText = `IP: ${item.ip || "-"} | Browser: ${item.browser || "-"} | Perangkat: ${item.deviceType || "-"} | Lokasi: ${item.location || "-"}`;
+    const detailText = formatLoginContextDetail(item);
     wrapText(detailText, 85).forEach((detail) => {
       lines.push({
         text: `    ${detail}`,
