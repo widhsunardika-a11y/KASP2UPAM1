@@ -604,8 +604,15 @@ input:focus, select:focus {
   height: 320px;
   border: 1px solid #315a82;
   border-radius: 12px;
-  background: #f8fafc;
+  background: #071a2e;
+  color: #f8fafc;
   margin-bottom: 12px;
+  padding: 14px;
+  overflow: auto;
+  white-space: pre;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  line-height: 1.55;
 }
 
 .report-note {
