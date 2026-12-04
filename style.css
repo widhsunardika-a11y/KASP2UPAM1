@@ -543,8 +543,23 @@ input, select {
   border: 1px solid #315a82;
   border-radius: 12px;
   font-size: 0.94rem;
-  color: var(--ink);
-  background: #ffffff;
+  color: #f8fafc;
+  background: #071a2e;
+  caret-color: #facc15;
+}
+
+input::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f8fafc;
+  -webkit-box-shadow: 0 0 0 1000px #071a2e inset;
+  box-shadow: 0 0 0 1000px #071a2e inset;
+  caret-color: #facc15;
 }
 
 input:focus, select:focus {
