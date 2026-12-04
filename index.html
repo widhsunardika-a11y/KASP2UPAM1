@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261204-0816" />
+  <link rel="stylesheet" href="style.css?v=20261204-0820" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -110,6 +110,15 @@
     </p>
 
 
+    <section class="filter-bar" aria-label="Filter transaksi">
+      <select id="filterBulan" aria-label="Filter bulan">
+        <option value="">Semua Bulan</option>
+      </select>
+      <input id="filterCari" type="search" placeholder="Cari keterangan..." aria-label="Cari keterangan" />
+      <button id="btnEksporCsv" class="btn btn-secondary" type="button">Ekspor CSV</button>
+      <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
+    </section>
+
     <div class="table-wrapper">
       <table id="tabelKas">
         <thead>
@@ -126,6 +135,21 @@
           <!-- Baris transaksi dirender oleh script.js -->
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- Modal Riwayat Perubahan (Khusus Admin) -->
+  <div id="modalRiwayat" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulRiwayat">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulRiwayat">Riwayat Perubahan</h2>
+      </div>
+      <div class="modal-body">
+        <div id="auditList" class="audit-list">Memuat riwayat...</div>
+        <div class="modal-actions">
+          <button type="button" id="btnTutupRiwayat" class="btn btn-outline">Tutup</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -287,6 +311,6 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=20261204-0816"></script>
+  <script type="module" src="script.js?v=20261204-0820"></script>
 </body>
 </html>

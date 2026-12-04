@@ -390,6 +390,39 @@ body {
   border-color: #facc15;
 }
 
+.filter-bar {
+  display: grid;
+  grid-template-columns: 170px 1fr auto auto;
+  gap: 8px;
+  margin-top: 16px;
+  align-items: center;
+}
+
+.filter-bar .btn {
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.audit-list {
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  overflow: auto;
+  color: #e2e8f0;
+  font-size: 0.88rem;
+}
+
+.audit-item {
+  border: 1px solid #1e4a73;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #071a2e;
+}
+
+.audit-item span {
+  color: #cbd5e1;
+}
+
 .table-wrapper {
   margin-top: 14px;
   overflow-x: auto;
@@ -673,6 +706,14 @@ input:focus, select:focus {
 
   .toolbar {
     gap: 6px;
+  }
+
+  .filter-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-bar input {
+    grid-column: span 2;
   }
 
   .wib-clock-text {

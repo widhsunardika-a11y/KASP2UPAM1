@@ -85,6 +85,13 @@ const btnBukaEdit = document.getElementById("btnBukaEdit");
 const btnBukaHapus = document.getElementById("btnBukaHapus");
 const btnLaporanPdf = document.getElementById("btnLaporanPdf");
 const btnLaporanUser = document.getElementById("btnLaporanUser");
+const filterBulan = document.getElementById("filterBulan");
+const filterCari = document.getElementById("filterCari");
+const btnEksporCsv = document.getElementById("btnEksporCsv");
+const btnRiwayatPerubahan = document.getElementById("btnRiwayatPerubahan");
+const modalRiwayat = document.getElementById("modalRiwayat");
+const auditList = document.getElementById("auditList");
+const btnTutupRiwayat = document.getElementById("btnTutupRiwayat");
 const modalLaporan = document.getElementById("modalLaporan");
 const judulLaporan = document.getElementById("judulLaporan");
 const reportFileName = document.getElementById("reportFileName");
@@ -735,6 +742,7 @@ function updateAuthView() {
     roleBadge.className = "role-badge admin";
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Kelola Data)`;
     adminToolbar.classList.remove("hidden");
+    btnRiwayatPerubahan.classList.remove("hidden");
     adminHint.classList.remove("hidden");
     userNotice.classList.add("hidden");
   } else {
@@ -742,6 +750,7 @@ function updateAuthView() {
     roleBadge.className = "role-badge user";
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
+    btnRiwayatPerubahan.classList.add("hidden");
     adminHint.classList.add("hidden");
     updateUserNotice();
     userNotice.classList.remove("hidden");
@@ -853,6 +862,112 @@ modalLaporan.addEventListener("click", (e) => {
 });
 
 // --- Render Tabel Kas ---
+function getTransactionRowsWithSaldo() {
+  let saldo = 0;
+  return daftarTransaksi.map((item, index) => {
+    const debit = Number(item.debit) || 0;
+    const kredit = Number(item.kredit) || 0;
+    saldo += debit - kredit;
+    return { item, index, debit, kredit, saldo };
+  });
+}
+
+function getFilteredTransactionRows() {
+  const bulan = filterBulan.value;
+  const cari = filterCari.value.trim().toLowerCase();
+  return getTransactionRowsWithSaldo().filter(({ item }) => {
+    if (bulan && !String(item.tanggal || "").startsWith(bulan)) return false;
+    if (cari && !String(item.keterangan || "").toLowerCase().includes(cari)) return false;
+    return true;
+  });
+}
+
+function updateFilterBulanOptions() {
+  const current = filterBulan.value;
+  const months = [...new Set(daftarTransaksi.map((item) => String(item.tanggal || "").slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort().reverse();
+  filterBulan.innerHTML = '<option value="">Semua Bulan</option>' + months.map((month) => {
+    const label = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${month}-01T00:00:00+07:00`));
+    return `<option value="${month}">${escapeHtml(label)}</option>`;
+  }).join("");
+  filterBulan.value = months.includes(current) ? current : "";
+}
+
+async function recordAudit(action, transactionId, data) {
+  if (!currentUser) return;
+  try {
+    await addDoc(collection(db, "auditLog"), {
+      action,
+      username: currentUser.username,
+      name: currentUser.name,
+      role: currentUser.role,
+      transactionId: String(transactionId || "-").slice(0, 128),
+      tanggal: String(data.tanggal || "-").slice(0, 32),
+      keterangan: String(data.keterangan || "-").slice(0, 500),
+      debit: Number(data.debit) || 0,
+      kredit: Number(data.kredit) || 0,
+      atIso: new Date().toISOString(),
+      createdAt: serverTimestamp()
+    });
+  } catch (error) {
+    // Riwayat perubahan gagal dicatat tidak menghalangi transaksi utama.
+  }
+}
+
+function exportTransactionsCsv() {
+  const rows = getFilteredTransactionRows();
+  const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const lines = [
+    ["No", "Tanggal", "Keterangan", "Debit", "Kredit", "Saldo"].join(","),
+    ...rows.map(({ item, index, debit, kredit, saldo }) => [
+      index + 1,
+      item.tanggal || "",
+      escapeCsv(item.keterangan || ""),
+      debit,
+      kredit,
+      saldo
+    ].join(","))
+  ];
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `kas-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function openAuditHistory() {
+  if (!isAdmin()) return;
+  auditList.textContent = "Memuat riwayat...";
+  modalRiwayat.classList.remove("hidden");
+  try {
+    const snapshot = await getDocs(query(collection(db, "auditLog"), orderBy("atIso", "desc"), limit(50)));
+    if (snapshot.empty) {
+      auditList.textContent = "Belum ada riwayat perubahan tercatat.";
+      return;
+    }
+    auditList.innerHTML = snapshot.docs.map((docSnap) => {
+      const item = docSnap.data();
+      const actionLabel = item.action === "tambah" ? "Tambah" : item.action === "edit" ? "Edit" : "Hapus";
+      const nominal = Number(item.debit) > 0 ? `Debit ${formatRupiah(item.debit)}` : `Kredit ${formatRupiah(item.kredit)}`;
+      return `<div class="audit-item"><strong>${actionLabel}</strong> oleh ${escapeHtml(item.name || item.username || "-")}<br><span>${escapeHtml(formatLoginTime(item.atIso))}</span><br><span>${escapeHtml(item.keterangan || "-")} (${nominal})</span></div>`;
+    }).join("");
+  } catch (error) {
+    auditList.textContent = "Riwayat perubahan belum dapat dimuat.";
+  }
+}
+
+filterBulan.addEventListener("change", renderTabel);
+filterCari.addEventListener("input", renderTabel);
+btnEksporCsv.addEventListener("click", exportTransactionsCsv);
+btnRiwayatPerubahan.addEventListener("click", openAuditHistory);
+btnTutupRiwayat.addEventListener("click", () => modalRiwayat.classList.add("hidden"));
+modalRiwayat.addEventListener("click", (e) => {
+  if (e.target === modalRiwayat) modalRiwayat.classList.add("hidden");
+});
+
 function renderTabel() {
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
@@ -879,13 +994,25 @@ function renderTabel() {
 
   btnBukaEdit.disabled = false;
   btnBukaHapus.disabled = false;
+  updateFilterBulanOptions();
 
-  daftarTransaksi.forEach((item, index) => {
-    const debit = Number(item.debit) || 0;
-    const kredit = Number(item.kredit) || 0;
+  const allRows = getTransactionRowsWithSaldo();
+  allRows.forEach(({ debit, kredit }) => {
     totalSaldoMasuk += debit;
     totalSaldoKeluar += kredit;
-    saldoBerjalan += debit - kredit;
+  });
+  saldoBerjalan = allRows.length ? allRows[allRows.length - 1].saldo : 0;
+
+  const filteredRows = getFilteredTransactionRows();
+  if (filteredRows.length === 0) {
+    tbodyKas.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-state">Tidak ada transaksi sesuai filter.</td>
+      </tr>
+    `;
+  }
+
+  filteredRows.forEach(({ item, index, debit, kredit, saldo }) => {
 
     const tr = document.createElement("tr");
     if (isAdmin()) {
@@ -905,7 +1032,7 @@ function renderTabel() {
       <td>${escapeHtml(item.keterangan)}</td>
       <td class="col-angka text-debit">${debit > 0 ? formatRupiah(debit) : "-"}</td>
       <td class="col-angka text-kredit">${kredit > 0 ? formatRupiah(kredit) : "-"}</td>
-      <td class="col-angka text-saldo">${formatRupiah(saldoBerjalan)}</td>
+      <td class="col-angka text-saldo">${formatRupiah(saldo)}</td>
     `;
 
     tbodyKas.appendChild(tr);
@@ -955,7 +1082,7 @@ formTambah.addEventListener("submit", async (e) => {
   }
 
   try {
-    await addDoc(collection(db, "transactions"), {
+    const newDoc = await addDoc(collection(db, "transactions"), {
       tanggal,
       keterangan,
       debit,
@@ -964,6 +1091,7 @@ formTambah.addEventListener("submit", async (e) => {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
+    await recordAudit("tambah", newDoc.id, { tanggal, keterangan, debit, kredit });
     await setDoc(doc(db, "meta", "app"), {
       lastUpdate: getTodayIso(),
       updatedAt: serverTimestamp()
@@ -1059,6 +1187,7 @@ formEdit.addEventListener("submit", async (e) => {
       kredit,
       updatedAt: serverTimestamp()
     });
+    await recordAudit("edit", idDipilih, { tanggal, keterangan, debit, kredit });
     await setDoc(doc(db, "meta", "app"), {
       lastUpdate: getTodayIso(),
       updatedAt: serverTimestamp()
@@ -1112,8 +1241,10 @@ function updateDetailHapus() {
 btnKonfirmasiHapus.addEventListener("click", async () => {
   if (!isAdmin()) return;
   const idDipilih = selectHapus.value;
+  const itemDihapus = daftarTransaksi.find((t) => String(t.id) === idDipilih) || {};
   try {
     await deleteDoc(doc(db, "transactions", idDipilih));
+    await recordAudit("hapus", idDipilih, itemDihapus);
     await setDoc(doc(db, "meta", "app"), {
       lastUpdate: getTodayIso(),
       updatedAt: serverTimestamp()
