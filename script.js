@@ -43,6 +43,8 @@ const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
 const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v3";
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+const LAST_ACTIVITY_KEY = "aplikasi_kas_last_activity_v1";
 
 let daftarTransaksi = [];
 let loginHistory = [];
@@ -52,6 +54,8 @@ let selectedId = null;
 let unsubscribeTransactions = null;
 let unsubscribeMeta = null;
 let unsubscribeLoginHistory = null;
+let idleCheckInterval = null;
+let lastActivityWriteAt = 0;
 
 // Elemen Login
 const loginView = document.getElementById("loginView");
@@ -132,6 +136,48 @@ const btnBatalHapus = document.getElementById("btnBatalHapus");
 function isAdmin() {
   return currentUser && currentUser.role === "admin";
 }
+
+function markUserActivity() {
+  if (!currentUser) return;
+  const now = Date.now();
+  if (now - lastActivityWriteAt < 5000) return;
+  lastActivityWriteAt = now;
+  localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
+}
+
+function stopIdleLogoutWatcher() {
+  if (idleCheckInterval) {
+    clearInterval(idleCheckInterval);
+    idleCheckInterval = null;
+  }
+}
+
+async function logoutDueIdle() {
+  stopIdleLogoutWatcher();
+  sessionStorage.removeItem(LOGIN_RECORDED_KEY);
+  await signOut(auth);
+  errorLogin.textContent = "Sesi berakhir karena tidak digunakan selama 10 menit.";
+  errorLogin.classList.remove("hidden");
+}
+
+async function checkIdleLogout() {
+  if (!currentUser) return;
+  const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || Date.now());
+  if (Date.now() - lastActivity >= IDLE_TIMEOUT_MS) {
+    await logoutDueIdle();
+  }
+}
+
+function startIdleLogoutWatcher() {
+  stopIdleLogoutWatcher();
+  lastActivityWriteAt = 0;
+  markUserActivity();
+  idleCheckInterval = setInterval(checkIdleLogout, 15000);
+}
+
+["pointerdown", "keydown", "touchstart", "scroll", "input", "change"].forEach((eventName) => {
+  window.addEventListener(eventName, markUserActivity, { passive: true });
+});
 
 function getTodayIso() {
   const now = new Date();
@@ -1118,6 +1164,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
     currentUser = null;
     daftarTransaksi = [];
     loginHistory = [];
+    stopIdleLogoutWatcher();
     stopFirestoreListeners();
     updateAuthView();
     return;
@@ -1128,6 +1175,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
     currentUser = null;
     daftarTransaksi = [];
     loginHistory = [];
+    stopIdleLogoutWatcher();
     stopFirestoreListeners();
     updateAuthView();
     errorLogin.textContent = "Akun ini belum diberi akses.";
@@ -1139,6 +1187,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
   currentUser = profile;
   updateAuthView();
   startFirestoreListeners();
+  startIdleLogoutWatcher();
 
   if (sessionStorage.getItem(LOGIN_RECORDED_KEY) !== firebaseUser.uid) {
     try {
