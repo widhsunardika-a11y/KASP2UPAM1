@@ -586,39 +586,9 @@ function buildPdf(lines) {
   return pdf;
 }
 
-function formatLoginTimeShort(isoDateTime) {
-  const date = new Date(isoDateTime);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Jakarta"
-  }).format(date).replace(".", ":") + " WIB";
-}
-
-function buildReportPreviewHtml(lines, title) {
-  if (title === "Laporan User PDF") {
-    if (loginHistory.length === 0) {
-      return '<div class="report-empty">Belum ada riwayat login tercatat.</div>';
-    }
-    const rows = loginHistory.map((item, index) => `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${escapeHtml(item.name || item.username || "-")}</td>
-        <td>${escapeHtml(formatLoginTimeShort(item.loginAt))}</td>
-        <td>${escapeHtml(item.ip || "-")}</td>
-      </tr>`).join("");
-    return `<table class="report-table-preview"><thead><tr><th>No</th><th>User</th><th>Waktu</th><th>IP</th></tr></thead><tbody>${rows}</tbody></table>`;
-  }
-  return `<pre class="report-text-lines">${escapeHtml(lines.map((line) => line.text || "").join("\n"))}</pre>`;
-}
-
 function closeReportMenu() {
   modalLaporan.classList.add("hidden");
-  reportPreview.innerHTML = "";
+  reportPreview.textContent = "";
   if (currentReportPdf) {
     URL.revokeObjectURL(currentReportPdf.url);
     currentReportPdf = null;
@@ -635,7 +605,7 @@ function openReportMenu(filename, lines, title) {
   currentReportPdf = { filename, blob, url, title };
   judulLaporan.textContent = title;
   reportFileName.textContent = filename;
-  reportPreview.innerHTML = buildReportPreviewHtml(lines, title);
+  reportPreview.textContent = lines.map((line) => line.text || "").join("\n");
   reportShareNote.textContent = "Pilih Download PDF untuk menyimpan file, atau Share / Email untuk mengirim PDF.";
   btnDownloadReport.href = url;
   btnDownloadReport.download = filename;
