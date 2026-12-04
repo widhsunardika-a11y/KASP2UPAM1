@@ -607,12 +607,56 @@ input:focus, select:focus {
   background: #071a2e;
   color: #f8fafc;
   margin-bottom: 12px;
-  padding: 14px;
+  padding: 10px;
   overflow: auto;
-  white-space: pre;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.report-table-preview {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.report-table-preview th,
+.report-table-preview td {
+  padding: 7px 6px;
+  border-bottom: 1px solid #1e4a73;
   font-size: 0.72rem;
-  line-height: 1.55;
+  line-height: 1.3;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.report-table-preview th:nth-child(1),
+.report-table-preview td:nth-child(1) {
+  width: 30px;
+  text-align: center;
+}
+
+.report-table-preview th:nth-child(3),
+.report-table-preview td:nth-child(3) {
+  width: 92px;
+}
+
+.report-table-preview th:nth-child(4),
+.report-table-preview td:nth-child(4) {
+  width: 88px;
+}
+
+.report-text-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.report-empty {
+  color: #cbd5e1;
+  padding: 12px;
 }
 
 .report-note {
