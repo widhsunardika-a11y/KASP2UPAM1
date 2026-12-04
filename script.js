@@ -588,7 +588,7 @@ function buildPdf(lines) {
 
 function closeReportMenu() {
   modalLaporan.classList.add("hidden");
-  reportPreview.removeAttribute("src");
+  reportPreview.textContent = "";
   if (currentReportPdf) {
     URL.revokeObjectURL(currentReportPdf.url);
     currentReportPdf = null;
@@ -605,7 +605,7 @@ function openReportMenu(filename, lines, title) {
   currentReportPdf = { filename, blob, url, title };
   judulLaporan.textContent = title;
   reportFileName.textContent = filename;
-  reportPreview.src = url;
+  reportPreview.textContent = lines.map((line) => line.text || "").join("\n");
   reportShareNote.textContent = "Pilih Download PDF untuk menyimpan file, atau Share / Email untuk mengirim PDF.";
   btnDownloadReport.href = url;
   btnDownloadReport.download = filename;
