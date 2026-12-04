@@ -109,6 +109,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  flex-wrap: nowrap;
   padding-bottom: 16px;
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);
@@ -117,15 +118,17 @@ body {
 .topbar-actions {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: flex-end;
+  align-items: center;
 }
 
 .user-info {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .role-badge {
@@ -368,11 +371,18 @@ body {
 }
 
 .btn-outline {
-  background-color: #ffffff;
-  color: #e2e8f0;
-  border: 1px solid #315a82;
+  background-color: #0b2239;
+  color: #fde68a;
+  border: 1px solid rgba(245, 197, 66, 0.55);
   padding: 7px 14px;
   font-size: 0.85rem;
+}
+
+.topbar-actions .btn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .btn-outline:hover {
@@ -622,7 +632,20 @@ input:focus, select:focus {
   }
 
   .topbar {
-    align-items: flex-start;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .welcome-text {
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-actions .btn {
+    padding: 7px 10px;
+    font-size: 0.78rem;
   }
 
   .toolbar {

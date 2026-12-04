@@ -42,7 +42,7 @@ const db = getFirestore(firebaseApp);
 const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
-const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v3";
+const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v4";
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 const LAST_ACTIVITY_KEY = "aplikasi_kas_last_activity_v1";
 
@@ -338,11 +338,11 @@ async function recordLoginHistory(user) {
     username: user.username,
     name: user.name,
     role: user.role,
-    ip: loginContext.ip,
-    browser: loginContext.browser,
-    deviceType: loginContext.deviceType,
-    location: loginContext.location,
-    userAgent: loginContext.userAgent,
+    ip: String(loginContext.ip || "-").slice(0, 64),
+    browser: String(loginContext.browser || "Browser lain").slice(0, 64),
+    deviceType: loginContext.deviceType === "HP" ? "HP" : "PC",
+    location: String(loginContext.location || "-").slice(0, 128),
+    userAgent: String(loginContext.userAgent || "-").slice(0, 512),
     loginAt: new Date().toISOString(),
     createdAt: serverTimestamp()
   });
@@ -690,8 +690,7 @@ function buildUserReportLines() {
     { text: "KAS P2U PAM 1", font: "F2", size: 16, gap: 22 },
     { text: "Laporan User - Riwayat Login", font: "F2", size: 12, gap: 18 },
     { text: `Tanggal cetak: ${formatLoginTime(new Date().toISOString())}`, size: 10, gap: 16 },
-    { text: "Lokasi berdasarkan IP (perkiraan kota/wilayah).", size: 9, gap: 18 },
-    { text: ["No".padStart(3), "Nama".padEnd(22), "Username".padEnd(16), "Role".padEnd(14), "Waktu Login".padEnd(30)].join(" "), font: "F3", size: 7.5 },
+    { text: ["No".padStart(4), "User".padEnd(24), "Waktu".padEnd(28), "IP".padEnd(18)].join(" | "), font: "F3", size: 7.5 },
     { text: "-".repeat(89), font: "F3", size: 7.5 }
   ];
 
@@ -701,35 +700,20 @@ function buildUserReportLines() {
   }
 
   history.forEach((item, index) => {
-    const roleLabel = item.role === "admin" ? "Administrator" : "User";
-    const nameLines = wrapText(item.name || item.username || "-", 22);
-    nameLines.forEach((name, lineIndex) => {
-      lines.push({
-        text: [
-          lineIndex === 0 ? String(index + 1).padStart(3) : "   ",
-          name.padEnd(22),
-          lineIndex === 0 ? String(item.username || "-").slice(0, 16).padEnd(16) : " ".repeat(16),
-          lineIndex === 0 ? roleLabel.padEnd(14) : " ".repeat(14),
-          lineIndex === 0 ? formatLoginTime(item.loginAt).slice(0, 30).padEnd(30) : " ".repeat(30)
-        ].join(" "),
-        font: "F3",
-        size: 7.5
-      });
-    });
-
-    const detailText = formatLoginContextDetail(item);
-    wrapText(detailText, 85).forEach((detail) => {
-      lines.push({
-        text: `    ${detail}`,
-        font: "F3",
-        size: 7.5
-      });
+    lines.push({
+      text: [
+        String(index + 1).padStart(4),
+        String(item.name || item.username || "-").slice(0, 24).padEnd(24),
+        formatLoginTime(item.loginAt).slice(0, 28).padEnd(28),
+        String(item.ip || "-").slice(0, 18).padEnd(18)
+      ].join(" | "),
+      font: "F3",
+      size: 7.5
     });
   });
+
   return lines;
 }
-
-// --- Logika Autentikasi & Tampilan Per Role ---
 function updateAuthView() {
   if (!currentUser) {
     loginView.classList.remove("hidden");
@@ -852,7 +836,13 @@ btnLaporanPdf.addEventListener("click", () => {
   openReportMenu(`laporan-kas-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildCashReportLines(), "Laporan Kas PDF");
 });
 
-btnLaporanUser.addEventListener("click", () => {
+btnLaporanUser.addEventListener("click", async () => {
+  try {
+    const snapshot = await getDocs(query(collection(db, "loginHistory"), orderBy("loginAt", "desc"), limit(50)));
+    loginHistory = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+  } catch (error) {
+    // Gunakan data riwayat terakhir yang sudah dimuat jika pengambilan ulang gagal.
+  }
   openReportMenu(`laporan-user-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildUserReportLines(), "Laporan User PDF");
 });
 
