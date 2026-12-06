@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261204-0820" />
+  <link rel="stylesheet" href="style.css?v=20261206-1346" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -117,6 +117,7 @@
       <input id="filterCari" type="search" placeholder="Cari keterangan..." aria-label="Cari keterangan" />
       <button id="btnEksporCsv" class="btn btn-secondary" type="button">Ekspor CSV</button>
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
+      <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
     </section>
 
     <div class="table-wrapper">
@@ -148,6 +149,27 @@
         <div id="auditList" class="audit-list">Memuat riwayat...</div>
         <div class="modal-actions">
           <button type="button" id="btnTutupRiwayat" class="btn btn-outline">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Backup & Restore (Khusus Admin) -->
+  <div id="modalBackup" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulBackup">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulBackup">Backup Data Kas</h2>
+      </div>
+      <div class="modal-body">
+        <p class="backup-note">Unduh backup JSON untuk menyimpan seluruh transaksi kas. Restore akan mengganti seluruh transaksi saat ini dengan isi file backup.</p>
+        <div id="backupStatus" class="backup-status">Belum ada file restore dipilih.</div>
+        <div id="backupError" class="error-text hidden"></div>
+        <input id="inputRestoreBackup" type="file" accept="application/json,.json" class="hidden" />
+        <div class="modal-actions backup-actions">
+          <button type="button" id="btnDownloadBackup" class="btn btn-primary">Download Backup</button>
+          <button type="button" id="btnPilihRestore" class="btn btn-secondary">Pilih File Restore</button>
+          <button type="button" id="btnRestoreBackup" class="btn btn-danger" disabled>Pulihkan Sekarang</button>
+          <button type="button" id="btnTutupBackup" class="btn btn-outline">Tutup</button>
         </div>
       </div>
     </div>
@@ -311,6 +333,6 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=20261204-0820"></script>
+  <script type="module" src="script.js?v=20261206-1346"></script>
 </body>
 </html>

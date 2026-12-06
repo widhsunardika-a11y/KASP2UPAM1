@@ -92,6 +92,16 @@ const btnRiwayatPerubahan = document.getElementById("btnRiwayatPerubahan");
 const modalRiwayat = document.getElementById("modalRiwayat");
 const auditList = document.getElementById("auditList");
 const btnTutupRiwayat = document.getElementById("btnTutupRiwayat");
+const btnBackup = document.getElementById("btnBackup");
+const modalBackup = document.getElementById("modalBackup");
+const backupStatus = document.getElementById("backupStatus");
+const backupError = document.getElementById("backupError");
+const inputRestoreBackup = document.getElementById("inputRestoreBackup");
+const btnDownloadBackup = document.getElementById("btnDownloadBackup");
+const btnPilihRestore = document.getElementById("btnPilihRestore");
+const btnRestoreBackup = document.getElementById("btnRestoreBackup");
+const btnTutupBackup = document.getElementById("btnTutupBackup");
+let pendingRestore = null;
 const modalLaporan = document.getElementById("modalLaporan");
 const judulLaporan = document.getElementById("judulLaporan");
 const reportFileName = document.getElementById("reportFileName");
@@ -730,6 +740,7 @@ function updateAuthView() {
     modalPassword.classList.add("hidden");
     modalHapus.classList.add("hidden");
     modalLaporan.classList.add("hidden");
+    modalBackup.classList.add("hidden");
     selectedId = null;
     return;
   }
@@ -743,6 +754,7 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Kelola Data)`;
     adminToolbar.classList.remove("hidden");
     btnRiwayatPerubahan.classList.remove("hidden");
+    btnBackup.classList.remove("hidden");
     adminHint.classList.remove("hidden");
     userNotice.classList.add("hidden");
   } else {
@@ -751,6 +763,7 @@ function updateAuthView() {
     welcomeText.textContent = `Masuk sebagai ${currentUser.name} (Hanya Lihat)`;
     adminToolbar.classList.add("hidden");
     btnRiwayatPerubahan.classList.add("hidden");
+    btnBackup.classList.add("hidden");
     adminHint.classList.add("hidden");
     updateUserNotice();
     userNotice.classList.remove("hidden");
@@ -959,6 +972,146 @@ async function openAuditHistory() {
   }
 }
 
+
+function setBackupError(message) {
+  backupError.textContent = message || "";
+  backupError.classList.toggle("hidden", !message);
+}
+
+function openBackupModal() {
+  if (!isAdmin()) return;
+  pendingRestore = null;
+  inputRestoreBackup.value = "";
+  btnRestoreBackup.disabled = true;
+  backupStatus.textContent = `Data saat ini: ${daftarTransaksi.length} transaksi. Belum ada file restore dipilih.`;
+  setBackupError("");
+  modalBackup.classList.remove("hidden");
+}
+
+async function downloadBackupJson() {
+  if (!isAdmin()) return;
+  try {
+    const snapshot = await getDocs(collection(db, "transactions"));
+    const transactions = snapshot.docs.map((docSnap) => {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        tanggal: data.tanggal || "",
+        keterangan: data.keterangan || "",
+        debit: Number(data.debit) || 0,
+        kredit: Number(data.kredit) || 0,
+        createdAtIso: data.createdAtIso || ""
+      };
+    }).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.createdAtIso).localeCompare(String(b.createdAtIso)));
+    const backup = {
+      app: "KAS P2U PAM 1",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      meta: { lastUpdate: lastUpdateIso },
+      transactions
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `kas-p2u-pam-1-backup-${getTodayIso().replace(/-/g, "")}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backupStatus.textContent = `Backup ${transactions.length} transaksi berhasil diunduh.`;
+    setBackupError("");
+  } catch (error) {
+    setBackupError("Gagal membuat backup. Periksa koneksi lalu coba lagi.");
+  }
+}
+
+function normalizeBackupTransactions(rawTransactions) {
+  if (!Array.isArray(rawTransactions)) throw new Error("Format backup tidak valid.");
+  return rawTransactions.map((item, index) => {
+    const tanggal = String(item.tanggal || "");
+    const keterangan = String(item.keterangan || "").trim();
+    const debit = Number(item.debit) || 0;
+    const kredit = Number(item.kredit) || 0;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || !keterangan || debit < 0 || kredit < 0 || (debit > 0 && kredit > 0) || (debit === 0 && kredit === 0)) {
+      throw new Error(`Transaksi backup ke-${index + 1} tidak valid.`);
+    }
+    return {
+      tanggal,
+      keterangan: keterangan.slice(0, 500),
+      debit,
+      kredit,
+      createdAtIso: /^\d{4}-\d{2}-\d{2}T/.test(item.createdAtIso || "") ? item.createdAtIso : new Date(Date.now() + index).toISOString()
+    };
+  });
+}
+
+async function handleRestoreFile(event) {
+  const file = event.target.files && event.target.files[0];
+  pendingRestore = null;
+  btnRestoreBackup.disabled = true;
+  setBackupError("");
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const rawTransactions = Array.isArray(parsed) ? parsed : parsed.transactions;
+    const transactions = normalizeBackupTransactions(rawTransactions);
+    const lastUpdate = parsed && parsed.meta && /^\d{4}-\d{2}-\d{2}$/.test(parsed.meta.lastUpdate || "") ? parsed.meta.lastUpdate : getTodayIso();
+    pendingRestore = { transactions, lastUpdate, fileName: file.name };
+    backupStatus.textContent = `File ${file.name} berisi ${transactions.length} transaksi. Restore akan mengganti ${daftarTransaksi.length} transaksi saat ini.`;
+    btnRestoreBackup.disabled = false;
+  } catch (error) {
+    backupStatus.textContent = "File restore belum dapat digunakan.";
+    setBackupError(error.message || "File backup tidak valid.");
+  }
+}
+
+async function restoreBackup() {
+  if (!isAdmin() || !pendingRestore) return;
+  btnRestoreBackup.disabled = true;
+  btnDownloadBackup.disabled = true;
+  btnPilihRestore.disabled = true;
+  backupStatus.textContent = "Memulihkan backup...";
+  setBackupError("");
+  try {
+    const currentSnapshot = await getDocs(collection(db, "transactions"));
+    const operations = [];
+    currentSnapshot.docs.forEach((docSnap) => operations.push({ type: "delete", ref: docSnap.ref }));
+    pendingRestore.transactions.forEach((item) => {
+      operations.push({
+        type: "set",
+        ref: doc(collection(db, "transactions")),
+        data: { ...item, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }
+      });
+    });
+    operations.push({
+      type: "set",
+      ref: doc(db, "meta", "app"),
+      data: { lastUpdate: pendingRestore.lastUpdate, updatedAt: serverTimestamp() },
+      merge: true
+    });
+    for (let i = 0; i < operations.length; i += 450) {
+      const batch = writeBatch(db);
+      operations.slice(i, i + 450).forEach((op) => {
+        if (op.type === "delete") batch.delete(op.ref);
+        else batch.set(op.ref, op.data, op.merge ? { merge: true } : undefined);
+      });
+      await batch.commit();
+    }
+    selectedId = null;
+    backupStatus.textContent = `Restore selesai: ${pendingRestore.transactions.length} transaksi dipulihkan.`;
+    pendingRestore = null;
+    inputRestoreBackup.value = "";
+  } catch (error) {
+    backupStatus.textContent = "Restore belum selesai.";
+    setBackupError("Gagal memulihkan backup. Periksa koneksi lalu coba lagi.");
+    btnRestoreBackup.disabled = false;
+  } finally {
+    btnDownloadBackup.disabled = false;
+    btnPilihRestore.disabled = false;
+  }
+}
+
 filterBulan.addEventListener("change", renderTabel);
 filterCari.addEventListener("input", renderTabel);
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);
@@ -966,6 +1119,15 @@ btnRiwayatPerubahan.addEventListener("click", openAuditHistory);
 btnTutupRiwayat.addEventListener("click", () => modalRiwayat.classList.add("hidden"));
 modalRiwayat.addEventListener("click", (e) => {
   if (e.target === modalRiwayat) modalRiwayat.classList.add("hidden");
+});
+btnBackup.addEventListener("click", openBackupModal);
+btnDownloadBackup.addEventListener("click", downloadBackupJson);
+btnPilihRestore.addEventListener("click", () => inputRestoreBackup.click());
+inputRestoreBackup.addEventListener("change", handleRestoreFile);
+btnRestoreBackup.addEventListener("click", restoreBackup);
+btnTutupBackup.addEventListener("click", () => modalBackup.classList.add("hidden"));
+modalBackup.addEventListener("click", (e) => {
+  if (e.target === modalBackup) modalBackup.classList.add("hidden");
 });
 
 function renderTabel() {

@@ -392,7 +392,7 @@ body {
 
 .filter-bar {
   display: grid;
-  grid-template-columns: 170px 1fr auto auto;
+  grid-template-columns: 170px 1fr auto auto auto;
   gap: 8px;
   margin-top: 16px;
   align-items: center;
@@ -719,4 +719,23 @@ input:focus, select:focus {
   .wib-clock-text {
     font-size: 0.86rem;
   }
+}
+
+.backup-note {
+  margin: 0 0 12px;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.backup-status {
+  border: 1px solid #1e4a73;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #071a2e;
+  color: #e2e8f0;
+  margin-bottom: 12px;
+}
+
+.backup-actions {
+  flex-wrap: wrap;
 }
