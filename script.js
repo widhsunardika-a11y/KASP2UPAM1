@@ -101,6 +101,8 @@ const btnDownloadBackup = document.getElementById("btnDownloadBackup");
 const btnPilihRestore = document.getElementById("btnPilihRestore");
 const btnRestoreBackup = document.getElementById("btnRestoreBackup");
 const btnTutupBackup = document.getElementById("btnTutupBackup");
+const monthlyChart = document.getElementById("monthlyChart");
+const monthlySummary = document.getElementById("monthlySummary");
 let pendingRestore = null;
 const modalLaporan = document.getElementById("modalLaporan");
 const judulLaporan = document.getElementById("judulLaporan");
@@ -1130,7 +1132,43 @@ modalBackup.addEventListener("click", (e) => {
   if (e.target === modalBackup) modalBackup.classList.add("hidden");
 });
 
+
+function renderMonthlyChart() {
+  if (!monthlyChart || !monthlySummary) return;
+  const byMonth = new Map();
+  let runningSaldo = 0;
+  daftarTransaksi.forEach((item) => {
+    const month = String(item.tanggal || "").slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return;
+    const debit = Number(item.debit) || 0;
+    const kredit = Number(item.kredit) || 0;
+    runningSaldo += debit - kredit;
+    const current = byMonth.get(month) || { month, masuk: 0, keluar: 0, saldoAkhir: 0 };
+    current.masuk += debit;
+    current.keluar += kredit;
+    current.saldoAkhir = runningSaldo;
+    byMonth.set(month, current);
+  });
+  const months = [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month)).slice(-12);
+  if (months.length === 0) {
+    monthlyChart.innerHTML = '<div class="chart-empty">Belum ada data untuk grafik bulanan.</div>';
+    monthlySummary.innerHTML = "";
+    return;
+  }
+  const maxValue = Math.max(...months.flatMap((m) => [m.masuk, m.keluar]), 1);
+  monthlyChart.innerHTML = months.map((m) => {
+    const label = new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(`${m.month}-01T00:00:00+07:00`));
+    const masukHeight = Math.max(3, Math.round((m.masuk / maxValue) * 120));
+    const keluarHeight = Math.max(3, Math.round((m.keluar / maxValue) * 120));
+    return `<div class="month-group" title="${escapeHtml(label)}: Masuk ${formatRupiah(m.masuk)}, Keluar ${formatRupiah(m.keluar)}, Saldo ${formatRupiah(m.saldoAkhir)}"><div class="month-bars"><div class="month-bar masuk" style="height:${masukHeight}px"></div><div class="month-bar keluar" style="height:${keluarHeight}px"></div></div><div class="month-label">${escapeHtml(label)}</div><div class="month-values">${formatRupiah(m.masuk)}<br>${formatRupiah(m.keluar)}</div></div>`;
+  }).join("");
+  const latest = months[months.length - 1];
+  const latestLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${latest.month}-01T00:00:00+07:00`));
+  monthlySummary.innerHTML = `<div><span>${escapeHtml(latestLabel)} Masuk</span><strong>${formatRupiah(latest.masuk)}</strong></div><div><span>${escapeHtml(latestLabel)} Keluar</span><strong>${formatRupiah(latest.keluar)}</strong></div><div><span>Saldo Akhir Bulan</span><strong>${formatRupiah(latest.saldoAkhir)}</strong></div>`;
+}
+
 function renderTabel() {
+  renderMonthlyChart();
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
   let totalSaldoMasuk = 0;

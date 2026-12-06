@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261206-1346" />
+  <link rel="stylesheet" href="style.css?v=20261206-1349" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -118,6 +118,15 @@
       <button id="btnEksporCsv" class="btn btn-secondary" type="button">Ekspor CSV</button>
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
+    </section>
+
+    <section class="chart-card" aria-label="Grafik bulanan">
+      <div class="chart-header">
+        <h2>Grafik Bulanan</h2>
+        <div class="chart-legend"><span class="legend-dot masuk"></span>Pemasukan <span class="legend-dot keluar"></span>Pengeluaran</div>
+      </div>
+      <div id="monthlyChart" class="monthly-chart"></div>
+      <div id="monthlySummary" class="monthly-summary"></div>
     </section>
 
     <div class="table-wrapper">
@@ -333,6 +342,6 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=20261206-1346"></script>
+  <script type="module" src="script.js?v=20261206-1349"></script>
 </body>
 </html>
