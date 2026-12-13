@@ -1305,9 +1305,21 @@ function renderRekapHarian() {
   el.innerHTML = days.length ? `<div class="table-wrapper kategori-table-wrap"><table class="kategori-table"><thead><tr><th>Tanggal</th><th class="col-angka">Masuk</th><th class="col-angka">Keluar</th><th class="col-angka">Selisih</th></tr></thead><tbody>${days.map(([tgl,v])=>`<tr><td>${escapeHtml(new Intl.DateTimeFormat("id-ID",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${tgl}T00:00:00+07:00`)))}</td><td class="col-angka">${v.jumlah}</td><td class="col-angka text-debit">${formatRupiah(v.masuk)}</td><td class="col-angka text-kredit">${formatRupiah(v.keluar)}</td></tr>`).join("")}</tbody></table></div>` : '<div class="per-tanggal-empty">Belum ada transaksi.</div>';
 }
 
+function renderRekapHariIni() {
+  const hariIni = getTodayIso();
+  const rows = daftarTransaksi.filter(item => item.tanggal === hariIni);
+  const masuk = rows.reduce((t,i)=>t+(Number(i.debit)||0),0);
+  const keluar = rows.reduce((t,i)=>t+(Number(i.kredit)||0),0);
+  document.getElementById("masukHariIni").textContent = formatRupiah(masuk);
+  document.getElementById("keluarHariIni").textContent = formatRupiah(keluar);
+  document.getElementById("selisihHariIni").textContent = formatRupiah(masuk-keluar);
+  document.getElementById("rekapHariLabel").textContent = `Rekapan Hari Ini · ${new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date())} · ${rows.length} transaksi`;
+}
+
 function renderTabel() {
   renderMonthlyChart();
   renderDailyChart();
+  renderRekapHariIni();
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
   let totalSaldoMasuk = 0;

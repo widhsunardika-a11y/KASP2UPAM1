@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-kat2" />
+  <link rel="stylesheet" href="style.css?v=20261213-harian" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -89,6 +89,12 @@
           <span class="saldo-label">Saldo Akhir</span>
           <strong id="saldoAkhir" class="saldo-value">Rp 0</strong>
         </div>
+      </div>
+      <p class="rekap-hari-label" id="rekapHariLabel">Rekapan Hari Ini</p>
+      <div class="summary-cards summary-harian">
+        <div class="saldo-card masuk"><span class="saldo-label">Masuk Hari Ini</span><strong id="masukHariIni" class="saldo-value">Rp 0</strong></div>
+        <div class="saldo-card keluar"><span class="saldo-label">Keluar Hari Ini</span><strong id="keluarHariIni" class="saldo-value">Rp 0</strong></div>
+        <div class="saldo-card akhir"><span class="saldo-label">Selisih Hari Ini</span><strong id="selisihHariIni" class="saldo-value">Rp 0</strong></div>
       </div>
     </header>
 
@@ -406,6 +412,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-kat2"></script>
+  <script type="module" src="script.js?v=20261213-harian"></script>
 </body>
 </html>

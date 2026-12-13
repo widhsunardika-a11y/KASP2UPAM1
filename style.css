@@ -868,3 +868,5 @@ tr.group-header td{background:rgba(212,175,55,.14);color:#e8c766;font-size:.9rem
 .kategori-table th:nth-child(2),.kategori-table td:nth-child(2){width:10%}
 .kategori-table th:nth-child(3),.kategori-table td:nth-child(3),
 .kategori-table th:nth-child(4),.kategori-table td:nth-child(4){width:32%;font-size:11px}
+.rekap-hari-label{margin:14px 0 8px;text-align:center;color:#e8c766;font-weight:700;font-size:.9rem}
+.summary-harian .saldo-value{font-size:1rem}
