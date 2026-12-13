@@ -193,6 +193,7 @@ function stopIdleLogoutWatcher() {
 
 async function logoutDueIdle() {
   stopIdleLogoutWatcher();
+  localStorage.removeItem(LAST_ACTIVITY_KEY);
   sessionStorage.removeItem(LOGIN_RECORDED_KEY);
   await signOut(auth);
   errorLogin.textContent = "Sesi berakhir karena tidak digunakan selama 5 menit.";
@@ -800,6 +801,7 @@ function updateAuthView() {
 
 formLogin.addEventListener("submit", async (e) => {
   e.preventDefault();
+  localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
   const usernameInput = loginUsername.value.trim().toLowerCase();
   const passwordInput = loginPassword.value;
   const email = emailForUsername(usernameInput);
