@@ -43,7 +43,7 @@ const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
 const MIGRATED_KEY = "aplikasi_kas_firebase_migrated_v1";
 const LOGIN_RECORDED_KEY = "aplikasi_kas_login_recorded_v4";
-const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const LAST_ACTIVITY_KEY = "aplikasi_kas_last_activity_v1";
 
 let daftarTransaksi = [];
@@ -193,7 +193,7 @@ async function logoutDueIdle() {
   stopIdleLogoutWatcher();
   sessionStorage.removeItem(LOGIN_RECORDED_KEY);
   await signOut(auth);
-  errorLogin.textContent = "Sesi berakhir karena tidak digunakan selama 10 menit.";
+  errorLogin.textContent = "Sesi berakhir karena tidak digunakan selama 5 menit.";
   errorLogin.classList.remove("hidden");
 }
 
