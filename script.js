@@ -89,6 +89,11 @@ const filterBulan = document.getElementById("filterBulan");
 const filterCari = document.getElementById("filterCari");
 const filterKategori = document.getElementById("filterKategori");
 const kategoriSummary = document.getElementById("kategoriSummary");
+const kategoriDonut = document.getElementById("kategoriDonut");
+const modalDiagram = document.getElementById("modalDiagram");
+document.getElementById("btnDiagram").addEventListener("click",()=>modalDiagram.classList.remove("hidden"));
+document.getElementById("btnTutupDiagram").addEventListener("click",()=>modalDiagram.classList.add("hidden"));
+modalDiagram.addEventListener("click",e=>{if(e.target===modalDiagram)modalDiagram.classList.add("hidden");});
 const btnEksporCsv = document.getElementById("btnEksporCsv");
 const btnRiwayatPerubahan = document.getElementById("btnRiwayatPerubahan");
 const modalRiwayat = document.getElementById("modalRiwayat");
@@ -912,8 +917,13 @@ function updateFilterKategoriOptions() {
 function renderKategoriSummary(rows) {
   const map = new Map();
   rows.forEach(({item,debit,kredit})=>{ const k=getKategori(item); const v=map.get(k)||{masuk:0,keluar:0,jumlah:0}; v.masuk+=debit; v.keluar+=kredit; v.jumlah++; map.set(k,v); });
-  if (!map.size) { kategoriSummary.innerHTML = '<span>Belum ada kategori.</span>'; return; }
-  const body = [...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`<tr class="kategori-row" data-kategori="${escapeHtml(k)}" title="Klik untuk filter kategori ini"><td><span class="kategori-badge">${escapeHtml(k)}</span></td><td class="col-angka">${v.jumlah}</td><td class="col-angka text-debit">${v.masuk>0?formatRupiah(v.masuk):"-"}</td><td class="col-angka text-kredit">${v.keluar>0?formatRupiah(v.keluar):"-"}</td></tr>`).join("");
+  if (!map.size) { kategoriDonut.innerHTML=""; kategoriSummary.innerHTML = '<span>Belum ada kategori.</span>'; return; }
+  const entries=[...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar));
+  const total=entries.reduce((t,[,v])=>t+v.masuk+v.keluar,0);
+  const colors=["#d4af37","#22c55e","#38bdf8","#f472b6","#a78bfa","#fb923c","#f87171","#2dd4bf","#e2e8f0"];
+  let acc=0; const segs=entries.map(([k,v],i)=>{const p=total?(v.masuk+v.keluar)/total*100:0; const seg=`${colors[i%colors.length]} ${acc}% ${acc+p}%`; acc+=p; return seg;});
+  kategoriDonut.innerHTML = total ? `<div class="donut" style="background:conic-gradient(${segs.join(",")})"><div class="donut-hole"><strong>${formatRupiah(total)}</strong><span>Total</span></div></div><div class="donut-legend">${entries.map(([k,v],i)=>`<span><i style="background:${colors[i%colors.length]}"></i>${escapeHtml(k)} ${total?Math.round((v.masuk+v.keluar)/total*100):0}%</span>`).join("")}</div>` : "";
+  const body = entries.sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`<tr class="kategori-row" data-kategori="${escapeHtml(k)}" title="Klik untuk filter kategori ini"><td><span class="kategori-badge">${escapeHtml(k)}</span></td><td class="col-angka">${v.jumlah}</td><td class="col-angka text-debit">${v.masuk>0?formatRupiah(v.masuk):"-"}</td><td class="col-angka text-kredit">${v.keluar>0?formatRupiah(v.keluar):"-"}</td></tr>`).join("");
   kategoriSummary.innerHTML = `<div class="table-wrapper kategori-table-wrap"><table class="kategori-table"><thead><tr><th>Kategori</th><th class="col-angka">Trx</th><th class="col-angka">D</th><th class="col-angka">K</th></tr></thead><tbody>${body}</tbody></table></div>`;
   kategoriSummary.querySelectorAll(".kategori-row").forEach(row=>row.addEventListener("click",()=>{ filterKategori.value = filterKategori.value===row.dataset.kategori ? "" : row.dataset.kategori; renderTabel(); }));
 }

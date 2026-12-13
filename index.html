@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-kategori7" />
+  <link rel="stylesheet" href="style.css?v=20261213-diagram" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -124,12 +124,17 @@
       </select>
       <select id="filterKategori" aria-label="Filter kategori"><option value="">Semua Kategori</option></select>
       <input id="filterCari" type="search" placeholder="Cari keterangan / kategori..." aria-label="Cari keterangan" />
+      <button id="btnDiagram" class="btn btn-secondary" type="button">📊 Diagram</button>
       <button id="btnEksporCsv" class="btn btn-secondary" type="button">Ekspor CSV</button>
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
     </section>
 
-    <section class="chart-card" aria-label="Ringkasan per kategori"><div class="chart-header"><h2>Ringkasan per Kategori</h2></div><div id="kategoriSummary" class="kategori-summary"></div></section>
+    <div id="modalDiagram" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulDiagram">
+      <div class="modal-card modal-diagram">
+        <div class="modal-header"><h2 id="judulDiagram">Diagram</h2></div>
+        <div class="modal-body">
+    <section class="chart-card" aria-label="Ringkasan per kategori"><div class="chart-header"><h2>Ringkasan per Kategori</h2></div><div id="kategoriDonut" class="kategori-donut"></div><div id="kategoriSummary" class="kategori-summary"></div></section>
 
     <section class="chart-card" aria-label="Grafik bulanan">
       <div class="chart-header">
@@ -139,6 +144,11 @@
       <div id="monthlyChart" class="monthly-chart"></div>
       <div id="monthlySummary" class="monthly-summary"></div>
     </section>
+
+          <div class="modal-actions"><button type="button" id="btnTutupDiagram" class="btn btn-outline">Tutup</button></div>
+        </div>
+      </div>
+    </div>
 
     <div class="table-wrapper">
       <table id="tabelKas">
@@ -370,6 +380,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-kategori7"></script>
+  <script type="module" src="script.js?v=20261213-diagram"></script>
 </body>
 </html>
