@@ -873,6 +873,9 @@ formPassword.addEventListener("submit", async (e) => {
 });
 
 
+btnLaporanPdf.addEventListener("click", () => {
+  openReportMenu(`laporan-keuangan-buku-kas-${getTodayIso().replace(/-/g, "")}.pdf`, buildFinancialReportLines(), "Laporan Keuangan PDF");
+});
 btnLaporanUser.addEventListener("click", async () => {
   try {
     const snapshot = await getDocs(query(collection(db, "loginHistory"), orderBy("loginAt", "desc"), limit(50)));
@@ -1292,9 +1295,6 @@ function buildFinancialReportLines() {
   });
   return lines;
 }
-document.getElementById("btnEksporPdf").addEventListener("click", () => {
-  openReportMenu(`laporan-keuangan-buku-kas-${getTodayIso().replace(/-/g, "")}.pdf`, buildFinancialReportLines(), "Laporan Keuangan PDF");
-});
 
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);
 btnRiwayatPerubahan.addEventListener("click", openAuditHistory);
