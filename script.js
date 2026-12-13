@@ -1833,6 +1833,16 @@ window.addEventListener('appinstalled', () => { if (installBtn) installBtn.hidde
 
 // Tombol Refresh: cek update lalu muat ulang aplikasi
 const btnRefresh = document.getElementById("btnRefresh");
+const btnRefreshLogin = document.getElementById("btnRefreshLogin");
+if (btnRefreshLogin) btnRefreshLogin.addEventListener("click", async () => {
+  btnRefreshLogin.disabled = true;
+  btnRefreshLogin.textContent = "🔄 Memuat…";
+  try {
+    if ("serviceWorker" in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); }
+    if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+  } catch (e) {}
+  window.location.reload();
+});
 if (btnRefresh) btnRefresh.addEventListener("click", async () => {
   btnRefresh.disabled = true;
   btnRefresh.textContent = "🔄 Memuat…";
