@@ -211,12 +211,14 @@ function startIdleLogoutWatcher() {
   stopIdleLogoutWatcher();
   lastActivityWriteAt = 0;
   markUserActivity();
-  idleCheckInterval = setInterval(checkIdleLogout, 15000);
+  idleCheckInterval = setInterval(checkIdleLogout, 5000);
 }
 
-["pointerdown", "keydown", "touchstart", "scroll", "input", "change"].forEach((eventName) => {
+["pointerdown", "keydown", "touchstart", "input", "change"].forEach((eventName) => {
   window.addEventListener(eventName, markUserActivity, { passive: true });
 });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIdleLogout(); });
+window.addEventListener("focus", checkIdleLogout);
 
 function getTodayIso() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
