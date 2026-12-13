@@ -910,6 +910,13 @@ function getFilteredTransactionRows() {
     return true;
   });
 }
+function updateKategoriDatalist() {
+  const list = document.getElementById("kategoriList");
+  if (!list) return;
+  const defaults = ["Umum","Iuran","Operasional","Konsumsi","Transportasi","ATK","Kegiatan","Peralatan","Lainnya"];
+  const cats = [...new Set([...daftarTransaksi.map(getKategori), ...defaults])].sort((a,b)=>a.localeCompare(b,"id"));
+  list.innerHTML = cats.map(c=>`<option value="${escapeHtml(c)}"></option>`).join("");
+}
 function updateFilterKategoriOptions() {
   const current = filterKategori.value;
   const cats = [...new Set(daftarTransaksi.map(getKategori))].sort((a,b)=>a.localeCompare(b,"id"));
@@ -1259,6 +1266,7 @@ function renderTabel() {
   btnBukaHapus.disabled = false;
   updateFilterBulanOptions();
   updateFilterKategoriOptions();
+  updateKategoriDatalist();
 
   const allRows = getTransactionRowsWithSaldo();
   allRows.forEach(({ debit, kredit }) => {
