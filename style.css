@@ -810,3 +810,10 @@ input:focus, select:focus {
   .kategori-table th:nth-child(4), .kategori-table td:nth-child(4) { width: 24%; }
   .kategori-badge { font-size: 10px; padding: 1px 6px; }
 }
+@media (max-width: 640px) {
+  .kategori-table th:nth-child(1), .kategori-table td:nth-child(1) { width: 24%; }
+  .kategori-table th:nth-child(2), .kategori-table td:nth-child(2) { width: 16%; text-align: center; }
+  .kategori-table th:nth-child(3), .kategori-table td:nth-child(3),
+  .kategori-table th:nth-child(4), .kategori-table td:nth-child(4) { width: 30%; white-space: nowrap; word-break: normal; font-size: 11px; }
+  .kategori-table th { white-space: nowrap; line-height: 1.25; }
+}
