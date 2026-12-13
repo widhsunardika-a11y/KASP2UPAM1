@@ -1213,13 +1213,20 @@ document.getElementById("btnLaporanWa").addEventListener("click", () => {
   const saldoAkhir = daftarTransaksi.reduce((t,i)=>t+(Number(i.debit)||0)-(Number(i.kredit)||0),0);
   const tgl = new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date());
   const teks = [
-    "📒 *LAPORAN KAS P2U PAM 1*",
+    "📒 *LAPORAN ARUS KAS P2U PAM 1*",
     tgl,
     "",
     "📅 *Laporan Hari Ini*",
     `Masuk: ${formatRupiah(masukHari)}`,
     `Keluar: ${formatRupiah(keluarHari)}`,
     `Selisih: ${formatRupiah(masukHari-keluarHari)}`,
+    "",
+    "🏷️ *Total per Kategori Hari Ini*",
+    ...(() => {
+      const map = new Map();
+      rowsHari.forEach(i=>{ const k=getKategori(i); const v=map.get(k)||{masuk:0,keluar:0}; v.masuk+=Number(i.debit)||0; v.keluar+=Number(i.kredit)||0; map.set(k,v); });
+      return map.size ? [...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`• ${k}: Masuk ${formatRupiah(v.masuk)} | Keluar ${formatRupiah(v.keluar)} | Selisih ${formatRupiah(v.masuk-v.keluar)}`) : ["• Tidak ada transaksi hari ini"];
+    })(),
     "",
     `💰 *Saldo Akhir: ${formatRupiah(saldoAkhir)}*`
   ].join("\n");
