@@ -635,7 +635,7 @@ function closeReportMenu() {
 }
 
 function openReportMenu(filename, lines, title) {
-  if (!isAdmin()) return;
+  if (!currentUser) return;
   if (currentReportPdf) {
     URL.revokeObjectURL(currentReportPdf.url);
   }
@@ -1227,6 +1227,60 @@ document.getElementById("btnLaporanWa").addEventListener("click", () => {
     `💰 *Saldo Akhir: ${formatRupiah(saldoAkhir)}*`
   ].join("\n");
   window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, "_blank");
+});
+
+function buildFinancialReportLines() {
+  const rows = getFilteredTransactionRows();
+  const masuk = rows.reduce((t,r)=>t+r.debit,0);
+  const keluar = rows.reduce((t,r)=>t+r.kredit,0);
+  const saldoAkhir = daftarTransaksi.reduce((t,i)=>t+(Number(i.debit)||0)-(Number(i.kredit)||0),0);
+  const periode = btnFilterWaktu.textContent.replace(" ▾","");
+  const kat = new Map();
+  rows.forEach(({item,debit,kredit})=>{ const k=getKategori(item); const v=kat.get(k)||{masuk:0,keluar:0,jumlah:0}; v.masuk+=debit; v.keluar+=kredit; v.jumlah++; kat.set(k,v); });
+  const bulanMap = new Map();
+  rows.forEach(({item,debit,kredit})=>{ const k=String(item.tanggal||"").slice(0,7); const v=bulanMap.get(k)||{masuk:0,keluar:0}; v.masuk+=debit; v.keluar+=kredit; bulanMap.set(k,v); });
+  const terbesarMasuk = rows.reduce((m,r)=>r.debit>(m?m.debit:0)?r:m,null);
+  const terbesarKeluar = rows.reduce((m,r)=>r.kredit>(m?m.kredit:0)?r:m,null);
+  const rasioKeluar = masuk>0 ? (keluar/masuk*100) : 0;
+  const lines = [
+    { text: "BUKU KAS", font: "F2", size: 16, gap: 22 },
+    { text: "Laporan Keuangan", font: "F2", size: 12, gap: 18 },
+    { text: `Periode: ${periode}`, size: 10 },
+    { text: `Tanggal cetak: ${formatLoginTime(new Date().toISOString())}`, size: 10, gap: 16 },
+    { text: "RINGKASAN", font: "F2", size: 11, gap: 16 },
+    { text: `Total Pemasukan: ${formatRupiah(masuk)}`, size: 10 },
+    { text: `Total Pengeluaran: ${formatRupiah(keluar)}`, size: 10 },
+    { text: `Selisih (Surplus/Defisit): ${formatRupiah(masuk-keluar)}`, size: 10 },
+    { text: `Saldo Akhir Keseluruhan: ${formatRupiah(saldoAkhir)}`, size: 10 },
+    { text: `Jumlah Transaksi: ${rows.length}`, size: 10, gap: 16 },
+    { text: "ANALISIS", font: "F2", size: 11, gap: 16 },
+    { text: `Rasio pengeluaran terhadap pemasukan: ${rasioKeluar.toFixed(1)}%`, size: 10 },
+    { text: `Rata-rata pemasukan per transaksi: ${formatRupiah(rows.length?Math.round(masuk/rows.length):0)}`, size: 10 },
+    { text: terbesarMasuk ? `Pemasukan terbesar: ${terbesarMasuk.item.keterangan} ${formatRupiah(terbesarMasuk.debit)} (${formatTanggal(terbesarMasuk.item.tanggal)})` : "Pemasukan terbesar: -", size: 10 },
+    { text: terbesarKeluar ? `Pengeluaran terbesar: ${terbesarKeluar.item.keterangan} ${formatRupiah(terbesarKeluar.kredit)} (${formatTanggal(terbesarKeluar.item.tanggal)})` : "Pengeluaran terbesar: -", size: 10, gap: 16 },
+    { text: "Per Kategori:", font: "F2", size: 10 }
+  ];
+  [...kat.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).forEach(([k,v])=>{
+    lines.push({ text: `- ${k}: ${v.jumlah} transaksi | Masuk ${formatRupiah(v.masuk)} | Keluar ${formatRupiah(v.keluar)} | Selisih ${formatRupiah(v.masuk-v.keluar)}`, size: 10 });
+  });
+  lines.push({ text: "Per Bulan:", font: "F2", size: 10, gap: 16 });
+  [...bulanMap.entries()].sort().forEach(([k,v])=>{
+    const label = new Intl.DateTimeFormat("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${k}-01T00:00:00+07:00`));
+    lines.push({ text: `- ${label}: Masuk ${formatRupiah(v.masuk)} | Keluar ${formatRupiah(v.keluar)} | Selisih ${formatRupiah(v.masuk-v.keluar)}`, size: 10 });
+  });
+  lines.push({ text: "Kesimpulan:", font: "F2", size: 10, gap: 16 });
+  lines.push({ text: masuk>=keluar ? `Kas surplus ${formatRupiah(masuk-keluar)} pada periode ini, pengeluaran ${rasioKeluar.toFixed(1)}% dari pemasukan.` : `Kas defisit ${formatRupiah(keluar-masuk)} pada periode ini, pengeluaran melebihi pemasukan.`, size: 10, gap: 20 });
+  lines.push({ text: "TRANSAKSI", font: "F2", size: 11, gap: 16 });
+  lines.push({ text: ["No".padStart(3), "Tanggal".padEnd(10), "Keterangan".padEnd(24), "Kategori".padEnd(12), "Debit".padStart(13), "Kredit".padStart(13), "Saldo".padStart(13)].join(" "), font: "F3", size: 7 });
+  lines.push({ text: "-".repeat(96), font: "F3", size: 7 });
+  if (!rows.length) lines.push({ text: "Tidak ada transaksi pada periode ini.", font: "F3", size: 7.5 });
+  rows.forEach(({item,debit,kredit,saldo},i)=>{
+    lines.push({ text: [String(i+1).padStart(3), formatTanggal(item.tanggal).padEnd(10), String(item.keterangan||"-").slice(0,24).padEnd(24), getKategori(item).slice(0,12).padEnd(12), formatRupiah(debit).padStart(13), formatRupiah(kredit).padStart(13), formatRupiah(saldo).padStart(13)].join(" "), font: "F3", size: 7 });
+  });
+  return lines;
+}
+document.getElementById("btnEksporPdf").addEventListener("click", () => {
+  openReportMenu(`laporan-keuangan-buku-kas-${getTodayIso().replace(/-/g, "")}.pdf`, buildFinancialReportLines(), "Laporan Keuangan PDF");
 });
 
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);

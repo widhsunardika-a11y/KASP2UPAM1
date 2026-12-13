@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BUKU KAS</title>
-  <link rel="stylesheet" href="style.css?v=20261213-nomor" />
+  <link rel="stylesheet" href="style.css?v=20261213-pdf" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -130,11 +130,12 @@
       <button id="btnFilterWaktu" class="btn btn-outline" type="button">Semua Bulan ▾</button>
       <select id="filterKategori" aria-label="Filter kategori"><option value="">Semua Kategori</option></select>
       <input id="filterCari" type="search" placeholder="Cari keterangan / kategori..." aria-label="Cari keterangan" />
-      <button id="btnDiagram" class="btn btn-secondary" type="button">📊 Diagram</button>
+      <button id="btnDiagram" class="btn btn-secondary" type="button">📊 Analisis</button>
       <button id="btnLaporanWa" class="btn btn-secondary" type="button">💬 Laporan WA</button>
       <button id="btnEksporCsv" class="btn btn-secondary" type="button">Ekspor CSV</button>
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
+      <button id="btnEksporPdf" class="btn btn-outline" type="button">Ekspor PDF</button>
     </section>
 
     <div id="modalWaktu" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -155,7 +156,7 @@
 
     <div id="modalDiagram" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulDiagram">
       <div class="modal-card modal-diagram">
-        <div class="modal-header"><h2 id="judulDiagram">Diagram</h2></div>
+        <div class="modal-header"><h2 id="judulDiagram">Analisis</h2></div>
         <div class="modal-body">
     <section class="chart-card" aria-label="Ringkasan per kategori"><div class="chart-header"><h2>Ringkasan per Kategori</h2></div><div id="kategoriDonut" class="kategori-donut"></div><div id="kategoriSummary" class="kategori-summary"></div></section>
 
@@ -414,6 +415,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-nomor"></script>
+  <script type="module" src="script.js?v=20261213-pdf"></script>
 </body>
 </html>
