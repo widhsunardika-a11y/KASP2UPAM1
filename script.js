@@ -924,13 +924,13 @@ function getKategoriValue(select, input) {
   return (select.value === "__baru__" ? input.value.trim() : select.value).slice(0,80) || "Umum";
 }
 function updateKategoriDatalist() {
-  const defaults = ["Umum","Iuran","Operasional","Konsumsi","Transportasi","ATK","Kegiatan","Peralatan","Lainnya"];
-  const cats = [...new Set([...daftarTransaksi.map(getKategori), ...defaults])].sort((a,b)=>a.localeCompare(b,"id"));
+  const cats = [...new Set(daftarTransaksi.map(getKategori))].sort((a,b)=>a.localeCompare(b,"id"));
+  if (!cats.length) cats.push("Umum");
   [[selectKategori,inputKategori],[selectKategoriEdit,inputKategoriEdit]].forEach(([select,input])=>{
     if (!select) return;
     const current = select.value;
     select.innerHTML = kategoriOptionsHtml(cats);
-    select.value = cats.includes(current) || current === "__baru__" ? current : "Umum";
+    select.value = cats.includes(current) || current === "__baru__" ? current : cats[0];
     syncKategoriInput(select, input);
   });
 }
