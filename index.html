@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-diagram" />
+  <link rel="stylesheet" href="style.css?v=20261213-harian" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -143,6 +143,15 @@
       </div>
       <div id="monthlyChart" class="monthly-chart"></div>
       <div id="monthlySummary" class="monthly-summary"></div>
+    </section>
+
+    <section class="chart-card" aria-label="Grafik harian">
+      <div class="chart-header">
+        <h2>Grafik Harian</h2>
+        <div class="chart-legend"><span class="legend-dot masuk"></span>Pemasukan <span class="legend-dot keluar"></span>Pengeluaran</div>
+      </div>
+      <div id="dailyChart" class="monthly-chart"></div>
+      <div id="dailySummary" class="monthly-summary"></div>
     </section>
 
           <div class="modal-actions"><button type="button" id="btnTutupDiagram" class="btn btn-outline">Tutup</button></div>
@@ -380,6 +389,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-diagram"></script>
+  <script type="module" src="script.js?v=20261213-harian"></script>
 </body>
 </html>
