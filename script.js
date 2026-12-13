@@ -207,8 +207,13 @@ async function checkIdleLogout() {
   }
 }
 
-function startIdleLogoutWatcher() {
+async function startIdleLogoutWatcher() {
   stopIdleLogoutWatcher();
+  const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || 0);
+  if (lastActivity && Date.now() - lastActivity >= IDLE_TIMEOUT_MS) {
+    await logoutDueIdle();
+    return;
+  }
   lastActivityWriteAt = 0;
   markUserActivity();
   idleCheckInterval = setInterval(checkIdleLogout, 5000);
