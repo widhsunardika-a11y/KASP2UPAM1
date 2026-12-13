@@ -90,6 +90,8 @@ const filterCari = document.getElementById("filterCari");
 const filterKategori = document.getElementById("filterKategori");
 const kategoriSummary = document.getElementById("kategoriSummary");
 const tanggalLihat = document.getElementById("tanggalLihat");
+let modeTampil = "semua";
+document.querySelectorAll(".mode-btn").forEach(btn=>btn.addEventListener("click",()=>{ modeTampil=btn.dataset.mode; document.querySelectorAll(".mode-btn").forEach(b=>b.classList.toggle("active",b===btn)); renderTabel(); }));
 const perTanggalSummary = document.getElementById("perTanggalSummary");
 const perTanggalList = document.getElementById("perTanggalList");
 const kategoriDonut = document.getElementById("kategoriDonut");
@@ -1321,7 +1323,25 @@ function renderTabel() {
     `;
   }
 
+  let lastGroup = null;
   filteredRows.forEach(({ item, index, debit, kredit, saldo }) => {
+    if (modeTampil !== "semua") {
+      const groupKey = modeTampil === "harian" ? item.tanggal : String(item.tanggal || "").slice(0, 7);
+      if (groupKey !== lastGroup) {
+        lastGroup = groupKey;
+        const groupRows = filteredRows.filter(r => (modeTampil === "harian" ? r.item.tanggal : String(r.item.tanggal || "").slice(0, 7)) === groupKey);
+        const gMasuk = groupRows.reduce((t,r)=>t+r.debit,0);
+        const gKeluar = groupRows.reduce((t,r)=>t+r.kredit,0);
+        const gLabel = modeTampil === "harian"
+          ? new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${groupKey}T00:00:00+07:00`))
+          : new Intl.DateTimeFormat("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${groupKey}-01T00:00:00+07:00`));
+        const gtr = document.createElement("tr");
+        gtr.className = "group-header";
+        gtr.innerHTML = `<td colspan="7"><strong>${escapeHtml(gLabel)}</strong> · ${groupRows.length} transaksi · Masuk ${formatRupiah(gMasuk)} · Keluar ${formatRupiah(gKeluar)} · Selisih ${formatRupiah(gMasuk-gKeluar)}</td>`;
+        tbodyKas.appendChild(gtr);
+      }
+    }
+
 
     const tr = document.createElement("tr");
     if (isAdmin()) {
