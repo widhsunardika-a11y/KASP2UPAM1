@@ -1266,6 +1266,26 @@ function buildFinancialReportLines() {
   });
   lines.push({ text: "Kesimpulan:", font: "F2", size: 10, gap: 16 });
   lines.push({ text: masuk>=keluar ? `Kas surplus ${formatRupiah(masuk-keluar)} pada periode ini, pengeluaran ${rasioKeluar.toFixed(1)}% dari pemasukan.` : `Kas defisit ${formatRupiah(keluar-masuk)} pada periode ini, pengeluaran melebihi pemasukan.`, size: 10, gap: 20 });
+
+  lines.push({ text: "DIAGRAM", font: "F2", size: 11, gap: 16 });
+  const bar = (v,max)=>"#".repeat(max>0?Math.max(v>0?1:0,Math.round(v/max*28)):0);
+  const maxKat = Math.max(0,...[...kat.values()].map(v=>v.masuk+v.keluar));
+  lines.push({ text: "Diagram per Kategori (total masuk+keluar):", font: "F2", size: 10 });
+  [...kat.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).forEach(([k,v])=>{
+    const total=v.masuk+v.keluar; const persen=(masuk+keluar)>0?Math.round(total/(masuk+keluar)*100):0;
+    lines.push({ text: `${k.padEnd(12)} |${bar(total,maxKat).padEnd(28)}| ${persen}% ${formatRupiah(total)}`, font: "F3", size: 7.5 });
+  });
+  const maxBulan = Math.max(0,...[...bulanMap.values()].flatMap(v=>[v.masuk,v.keluar]));
+  lines.push({ text: "Diagram Bulanan (M=Masuk, K=Keluar):", font: "F2", size: 10, gap: 16 });
+  [...bulanMap.entries()].sort().forEach(([k,v])=>{
+    const label = new Intl.DateTimeFormat("id-ID",{month:"short",year:"2-digit",timeZone:"Asia/Jakarta"}).format(new Date(`${k}-01T00:00:00+07:00`));
+    lines.push({ text: `${label.padEnd(8)} M |${bar(v.masuk,maxBulan).padEnd(28)}| ${formatRupiah(v.masuk)}`, font: "F3", size: 7.5 });
+    lines.push({ text: `${"".padEnd(8)} K |${bar(v.keluar,maxBulan).padEnd(28)}| ${formatRupiah(v.keluar)}`, font: "F3", size: 7.5 });
+  });
+  lines.push({ text: "Diagram Masuk vs Keluar:", font: "F2", size: 10, gap: 16 });
+  const maxMK=Math.max(masuk,keluar);
+  lines.push({ text: `Masuk  |${bar(masuk,maxMK).padEnd(28)}| ${formatRupiah(masuk)}`, font: "F3", size: 7.5 });
+  lines.push({ text: `Keluar |${bar(keluar,maxMK).padEnd(28)}| ${formatRupiah(keluar)}`, font: "F3", size: 7.5, gap: 20 });
   lines.push({ text: "TRANSAKSI", font: "F2", size: 11, gap: 16 });
   lines.push({ text: ["No".padStart(3), "Tanggal".padEnd(10), "Keterangan".padEnd(24), "Kategori".padEnd(12), "Debit".padStart(13), "Kredit".padStart(13), "Saldo".padStart(13)].join(" "), font: "F3", size: 7 });
   lines.push({ text: "-".repeat(96), font: "F3", size: 7 });
