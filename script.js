@@ -90,6 +90,8 @@ const filterCari = document.getElementById("filterCari");
 const filterKategori = document.getElementById("filterKategori");
 const filterDari = document.getElementById("filterDari");
 const filterSampai = document.getElementById("filterSampai");
+filterDari.value = getTodayIso();
+filterSampai.value = getTodayIso();
 const kategoriSummary = document.getElementById("kategoriSummary");
 const tanggalLihat = document.getElementById("tanggalLihat");
 const perTanggalSummary = document.getElementById("perTanggalSummary");
@@ -1195,6 +1197,7 @@ function labelFilterWaktu() {
     btnFilterWaktu.textContent = `${new Intl.DateTimeFormat("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${filterBulan.value}-01T00:00:00+07:00`))} ▾`;
   } else btnFilterWaktu.textContent = "Semua Bulan ▾";
 }
+labelFilterWaktu();
 btnFilterWaktu.addEventListener("click", ()=>modalWaktu.classList.remove("hidden"));
 modalWaktu.addEventListener("click", (e)=>{ if(e.target===modalWaktu) modalWaktu.classList.add("hidden"); });
 filterBulan.addEventListener("change", ()=>{ filterDari.value=""; filterSampai.value=""; });
@@ -1213,20 +1216,13 @@ document.getElementById("btnLaporanWa").addEventListener("click", () => {
   const saldoAkhir = daftarTransaksi.reduce((t,i)=>t+(Number(i.debit)||0)-(Number(i.kredit)||0),0);
   const tgl = new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date());
   const teks = [
-    "📒 *LAPORAN ARUS KAS P2U PAM 1*",
+    "📒 *LAPORAN ARUS KAS BUKU KAS*",
     tgl,
     "",
     "📅 *Laporan Hari Ini*",
     `Masuk: ${formatRupiah(masukHari)}`,
     `Keluar: ${formatRupiah(keluarHari)}`,
     `Selisih: ${formatRupiah(masukHari-keluarHari)}`,
-    "",
-    "🏷️ *Saldo Terakhir per Kategori*",
-    ...(() => {
-      const map = new Map();
-      daftarTransaksi.forEach(i=>{ const k=getKategori(i); const v=map.get(k)||{masuk:0,keluar:0}; v.masuk+=Number(i.debit)||0; v.keluar+=Number(i.kredit)||0; map.set(k,v); });
-      return map.size ? [...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`- ${k} : ${formatRupiah(v.masuk-v.keluar)}`) : ["- Belum ada kategori"];
-    })(),
     "",
     `💰 *Saldo Akhir: ${formatRupiah(saldoAkhir)}*`
   ].join("\n");
