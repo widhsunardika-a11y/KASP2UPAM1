@@ -87,6 +87,8 @@ const btnLaporanPdf = document.getElementById("btnLaporanPdf");
 const btnLaporanUser = document.getElementById("btnLaporanUser");
 const filterBulan = document.getElementById("filterBulan");
 const filterCari = document.getElementById("filterCari");
+const filterKategori = document.getElementById("filterKategori");
+const kategoriSummary = document.getElementById("kategoriSummary");
 const btnEksporCsv = document.getElementById("btnEksporCsv");
 const btnRiwayatPerubahan = document.getElementById("btnRiwayatPerubahan");
 const modalRiwayat = document.getElementById("modalRiwayat");
@@ -119,6 +121,7 @@ const modalTambah = document.getElementById("modalTambah");
 const formTambah = document.getElementById("formTambah");
 const inputTanggal = document.getElementById("inputTanggal");
 const inputKeterangan = document.getElementById("inputKeterangan");
+const inputKategori = document.getElementById("inputKategori");
 const inputDebit = document.getElementById("inputDebit");
 const inputKredit = document.getElementById("inputKredit");
 const errorTambah = document.getElementById("errorTambah");
@@ -130,6 +133,7 @@ const formEdit = document.getElementById("formEdit");
 const selectEdit = document.getElementById("selectEdit");
 const inputTanggalEdit = document.getElementById("inputTanggalEdit");
 const inputKeteranganEdit = document.getElementById("inputKeteranganEdit");
+const inputKategoriEdit = document.getElementById("inputKategoriEdit");
 const inputDebitEdit = document.getElementById("inputDebitEdit");
 const inputKreditEdit = document.getElementById("inputKreditEdit");
 const errorEdit = document.getElementById("errorEdit");
@@ -887,14 +891,29 @@ function getTransactionRowsWithSaldo() {
   });
 }
 
+function getKategori(item) { return String(item.kategori || "Umum").trim() || "Umum"; }
 function getFilteredTransactionRows() {
   const bulan = filterBulan.value;
+  const kategori = filterKategori.value;
   const cari = filterCari.value.trim().toLowerCase();
   return getTransactionRowsWithSaldo().filter(({ item }) => {
     if (bulan && !String(item.tanggal || "").startsWith(bulan)) return false;
-    if (cari && !String(item.keterangan || "").toLowerCase().includes(cari)) return false;
+    if (kategori && getKategori(item) !== kategori) return false;
+    if (cari && !`${item.keterangan || ""} ${getKategori(item)}`.toLowerCase().includes(cari)) return false;
     return true;
   });
+}
+function updateFilterKategoriOptions() {
+  const current = filterKategori.value;
+  const cats = [...new Set(daftarTransaksi.map(getKategori))].sort((a,b)=>a.localeCompare(b,"id"));
+  filterKategori.innerHTML = '<option value="">Semua Kategori</option>' + cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  filterKategori.value = cats.includes(current) ? current : "";
+}
+function renderKategoriSummary(rows) {
+  const map = new Map();
+  rows.forEach(({item,debit,kredit})=>{ const k=getKategori(item); const v=map.get(k)||{masuk:0,keluar:0,jumlah:0}; v.masuk+=debit; v.keluar+=kredit; v.jumlah++; map.set(k,v); });
+  kategoriSummary.innerHTML = map.size ? [...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`<button type="button" class="kategori-chip" data-kategori="${escapeHtml(k)}"><strong>${escapeHtml(k)}</strong><span>${v.jumlah} transaksi</span><span class="text-debit">Masuk ${formatRupiah(v.masuk)}</span><span class="text-kredit">Keluar ${formatRupiah(v.keluar)}</span></button>`).join("") : '<span>Belum ada kategori.</span>';
+  kategoriSummary.querySelectorAll(".kategori-chip").forEach(chip=>chip.addEventListener("click",()=>{ filterKategori.value = filterKategori.value===chip.dataset.kategori ? "" : chip.dataset.kategori; renderTabel(); }));
 }
 
 function updateFilterBulanOptions() {
@@ -932,11 +951,12 @@ function exportTransactionsCsv() {
   const rows = getFilteredTransactionRows();
   const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
   const lines = [
-    ["No", "Tanggal", "Keterangan", "Debit", "Kredit", "Saldo"].join(","),
+    ["No", "Tanggal", "Keterangan", "Kategori", "Debit", "Kredit", "Saldo"].join(","),
     ...rows.map(({ item, index, debit, kredit, saldo }) => [
       index + 1,
       item.tanggal || "",
       escapeCsv(item.keterangan || ""),
+      escapeCsv(getKategori(item)),
       debit,
       kredit,
       saldo
@@ -1000,6 +1020,7 @@ async function downloadBackupJson() {
         id: docSnap.id,
         tanggal: data.tanggal || "",
         keterangan: data.keterangan || "",
+        kategori: data.kategori || "Umum",
         debit: Number(data.debit) || 0,
         kredit: Number(data.kredit) || 0,
         createdAtIso: data.createdAtIso || ""
@@ -1041,6 +1062,7 @@ function normalizeBackupTransactions(rawTransactions) {
     return {
       tanggal,
       keterangan: keterangan.slice(0, 500),
+      kategori: String(item.kategori || "Umum").trim().slice(0, 80) || "Umum",
       debit,
       kredit,
       createdAtIso: /^\d{4}-\d{2}-\d{2}T/.test(item.createdAtIso || "") ? item.createdAtIso : new Date(Date.now() + index).toISOString()
@@ -1115,6 +1137,7 @@ async function restoreBackup() {
 }
 
 filterBulan.addEventListener("change", renderTabel);
+filterKategori.addEventListener("change", renderTabel);
 filterCari.addEventListener("input", renderTabel);
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);
 btnRiwayatPerubahan.addEventListener("click", openAuditHistory);
@@ -1180,12 +1203,13 @@ function renderTabel() {
       : "Belum ada data transaksi kas yang tercatat.";
     tbodyKas.innerHTML = `
       <tr>
-        <td colspan="6" class="empty-state">${emptyMsg}</td>
+        <td colspan="7" class="empty-state">${emptyMsg}</td>
       </tr>
     `;
     saldoAkhirEl.textContent = formatRupiah(0);
     totalSaldoMasukEl.textContent = formatRupiah(0);
     totalSaldoKeluarEl.textContent = formatRupiah(0);
+    renderKategoriSummary([]);
     btnBukaEdit.disabled = true;
     btnBukaHapus.disabled = true;
     selectedId = null;
@@ -1195,6 +1219,7 @@ function renderTabel() {
   btnBukaEdit.disabled = false;
   btnBukaHapus.disabled = false;
   updateFilterBulanOptions();
+  updateFilterKategoriOptions();
 
   const allRows = getTransactionRowsWithSaldo();
   allRows.forEach(({ debit, kredit }) => {
@@ -1204,10 +1229,11 @@ function renderTabel() {
   saldoBerjalan = allRows.length ? allRows[allRows.length - 1].saldo : 0;
 
   const filteredRows = getFilteredTransactionRows();
+  renderKategoriSummary(filteredRows);
   if (filteredRows.length === 0) {
     tbodyKas.innerHTML = `
       <tr>
-        <td colspan="6" class="empty-state">Tidak ada transaksi sesuai filter.</td>
+        <td colspan="7" class="empty-state">Tidak ada transaksi sesuai filter.</td>
       </tr>
     `;
   }
@@ -1230,6 +1256,7 @@ function renderTabel() {
       <td class="col-no">${index + 1}</td>
       <td class="col-tanggal">${formatTanggal(item.tanggal)}</td>
       <td>${escapeHtml(item.keterangan)}</td>
+      <td><span class="kategori-badge">${escapeHtml(getKategori(item))}</span></td>
       <td class="col-angka text-debit">${debit > 0 ? formatRupiah(debit) : "-"}</td>
       <td class="col-angka text-kredit">${kredit > 0 ? formatRupiah(kredit) : "-"}</td>
       <td class="col-angka text-saldo">${formatRupiah(saldo)}</td>
@@ -1263,6 +1290,7 @@ formTambah.addEventListener("submit", async (e) => {
 
   const tanggal = inputTanggal.value;
   const keterangan = inputKeterangan.value.trim();
+  const kategori = inputKategori.value.trim().slice(0,80) || "Umum";
   const debit = Number(inputDebit.value) || 0;
   const kredit = Number(inputKredit.value) || 0;
 
@@ -1285,6 +1313,7 @@ formTambah.addEventListener("submit", async (e) => {
     const newDoc = await addDoc(collection(db, "transactions"), {
       tanggal,
       keterangan,
+      kategori,
       debit,
       kredit,
       createdAtIso: new Date().toISOString(),
@@ -1320,6 +1349,7 @@ function isiFormEdit() {
   if (!item) return;
   inputTanggalEdit.value = item.tanggal || "";
   inputKeteranganEdit.value = item.keterangan || "";
+  inputKategoriEdit.value = getKategori(item);
   inputDebitEdit.value = Number(item.debit) || 0;
   inputKreditEdit.value = Number(item.kredit) || 0;
   errorEdit.classList.add("hidden");
@@ -1361,6 +1391,7 @@ formEdit.addEventListener("submit", async (e) => {
   const idDipilih = selectEdit.value;
   const tanggal = inputTanggalEdit.value;
   const keterangan = inputKeteranganEdit.value.trim();
+  const kategori = inputKategoriEdit.value.trim().slice(0,80) || "Umum";
   const debit = Number(inputDebitEdit.value) || 0;
   const kredit = Number(inputKreditEdit.value) || 0;
 
@@ -1383,6 +1414,7 @@ formEdit.addEventListener("submit", async (e) => {
     await updateDoc(doc(db, "transactions", idDipilih), {
       tanggal,
       keterangan,
+      kategori,
       debit,
       kredit,
       updatedAt: serverTimestamp()

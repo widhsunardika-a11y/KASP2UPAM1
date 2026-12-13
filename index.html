@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-pwa" />
+  <link rel="stylesheet" href="style.css?v=20261213-kategori" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -122,11 +122,14 @@
       <select id="filterBulan" aria-label="Filter bulan">
         <option value="">Semua Bulan</option>
       </select>
-      <input id="filterCari" type="search" placeholder="Cari keterangan..." aria-label="Cari keterangan" />
+      <select id="filterKategori" aria-label="Filter kategori"><option value="">Semua Kategori</option></select>
+      <input id="filterCari" type="search" placeholder="Cari keterangan / kategori..." aria-label="Cari keterangan" />
       <button id="btnEksporCsv" class="btn btn-secondary" type="button">Ekspor CSV</button>
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
     </section>
+
+    <section class="chart-card" aria-label="Ringkasan per kategori"><div class="chart-header"><h2>Ringkasan per Kategori</h2></div><div id="kategoriSummary" class="kategori-summary"></div></section>
 
     <section class="chart-card" aria-label="Grafik bulanan">
       <div class="chart-header">
@@ -144,6 +147,7 @@
             <th class="col-no">No</th>
             <th class="col-tanggal">Tanggal</th>
             <th class="col-keterangan">Keterangan</th>
+            <th class="col-kategori">Kategori</th>
             <th class="col-angka">Debit</th>
             <th class="col-angka">Kredit</th>
             <th class="col-angka">Saldo</th>
@@ -214,6 +218,16 @@
           />
         </div>
 
+        <div class="form-group">
+          <label for="inputKategori">Kategori</label>
+          <input type="text" id="inputKategori" list="kategoriList" placeholder="Pilih atau ketik kategori baru" value="Umum" />
+          <datalist id="kategoriList">
+          <option value="Umum"></option><option value="Iuran"></option><option value="Operasional"></option>
+          <option value="Konsumsi"></option><option value="Transportasi"></option><option value="ATK"></option>
+          <option value="Kegiatan"></option><option value="Peralatan"></option><option value="Lainnya"></option>
+        </datalist>
+        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label for="inputDebit">Debit (Kas Masuk)</label>
@@ -255,6 +269,11 @@
         <div class="form-group">
           <label for="inputKeteranganEdit">Keterangan</label>
           <input type="text" id="inputKeteranganEdit" required />
+        </div>
+
+        <div class="form-group">
+          <label for="inputKategoriEdit">Kategori</label>
+          <input type="text" id="inputKategoriEdit" list="kategoriList" placeholder="Pilih atau ketik kategori baru" />
         </div>
 
         <div class="form-row">
@@ -351,6 +370,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-pwa"></script>
+  <script type="module" src="script.js?v=20261213-kategori"></script>
 </body>
 </html>
