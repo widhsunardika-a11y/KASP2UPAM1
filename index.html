@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-refresh" />
+  <link rel="stylesheet" href="style.css?v=20261213-pertanggal" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -91,6 +91,15 @@
         </div>
       </div>
     </header>
+
+    <section class="chart-card" aria-label="Data per tanggal">
+      <div class="chart-header">
+        <h2>Data per Tanggal</h2>
+        <input type="date" id="tanggalLihat" aria-label="Pilih tanggal" />
+      </div>
+      <div id="perTanggalSummary" class="monthly-summary"></div>
+      <div id="perTanggalList" class="per-tanggal-list"></div>
+    </section>
 
     <!-- Toolbar Khusus Admin -->
     <section id="adminToolbar" class="toolbar hidden">
@@ -392,6 +401,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-refresh"></script>
+  <script type="module" src="script.js?v=20261213-pertanggal"></script>
 </body>
 </html>

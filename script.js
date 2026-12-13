@@ -89,6 +89,9 @@ const filterBulan = document.getElementById("filterBulan");
 const filterCari = document.getElementById("filterCari");
 const filterKategori = document.getElementById("filterKategori");
 const kategoriSummary = document.getElementById("kategoriSummary");
+const tanggalLihat = document.getElementById("tanggalLihat");
+const perTanggalSummary = document.getElementById("perTanggalSummary");
+const perTanggalList = document.getElementById("perTanggalList");
 const kategoriDonut = document.getElementById("kategoriDonut");
 const modalDiagram = document.getElementById("modalDiagram");
 document.getElementById("btnDiagram").addEventListener("click",()=>modalDiagram.classList.remove("hidden"));
@@ -1254,9 +1257,23 @@ function renderDailyChart() {
   dailySummary.innerHTML=`<div><span>${escapeHtml(latestLabel)} Masuk</span><strong>${formatRupiah(latest.masuk)}</strong></div><div><span>${escapeHtml(latestLabel)} Keluar</span><strong>${formatRupiah(latest.keluar)}</strong></div><div><span>Selisih Hari Terakhir</span><strong>${formatRupiah(latest.masuk-latest.keluar)}</strong></div>`;
 }
 
+function renderPerTanggal() {
+  if (!tanggalLihat) return;
+  if (!tanggalLihat.value) tanggalLihat.value = getTodayIso();
+  const tgl = tanggalLihat.value;
+  const rows = daftarTransaksi.filter(item => item.tanggal === tgl);
+  const masuk = rows.reduce((t,i)=>t+(Number(i.debit)||0),0);
+  const keluar = rows.reduce((t,i)=>t+(Number(i.kredit)||0),0);
+  const label = new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${tgl}T00:00:00+07:00`));
+  perTanggalSummary.innerHTML = `<div><span>${escapeHtml(label)}</span><strong>${rows.length} transaksi</strong></div><div><span>Masuk</span><strong>${formatRupiah(masuk)}</strong></div><div><span>Keluar</span><strong>${formatRupiah(keluar)}</strong></div><div><span>Selisih</span><strong>${formatRupiah(masuk-keluar)}</strong></div>`;
+  perTanggalList.innerHTML = rows.length ? rows.map(item=>`<div class="per-tanggal-row"><span>${escapeHtml(item.keterangan)} <span class="kategori-badge">${escapeHtml(getKategori(item))}</span></span><strong class="${Number(item.debit)>0?"text-debit":"text-kredit"}">${Number(item.debit)>0?"+":"-"}${formatRupiah(Number(item.debit)||Number(item.kredit)||0)}</strong></div>`).join("") : '<div class="per-tanggal-empty">Tidak ada transaksi pada tanggal ini.</div>';
+}
+if (tanggalLihat) tanggalLihat.addEventListener("change", renderPerTanggal);
+
 function renderTabel() {
   renderMonthlyChart();
   renderDailyChart();
+  renderPerTanggal();
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
   let totalSaldoMasuk = 0;
