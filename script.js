@@ -219,11 +219,7 @@ function startIdleLogoutWatcher() {
 });
 
 function getTodayIso() {
-  const now = new Date();
-  const tahun = now.getFullYear();
-  const bulan = String(now.getMonth() + 1).padStart(2, "0");
-  const hari = String(now.getDate()).padStart(2, "0");
-  return `${tahun}-${bulan}-${hari}`;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
 function loadLastUpdate() {
@@ -1483,7 +1479,7 @@ function renderTabel() {
 btnBukaTambah.addEventListener("click", () => {
   if (!isAdmin()) return;
   formTambah.reset();
-  inputTanggal.value = new Date().toISOString().split("T")[0];
+  inputTanggal.value = getTodayIso();
   errorTambah.classList.add("hidden");
   modalTambah.classList.remove("hidden");
   inputKeterangan.focus();
