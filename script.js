@@ -90,8 +90,6 @@ const filterCari = document.getElementById("filterCari");
 const filterKategori = document.getElementById("filterKategori");
 const kategoriSummary = document.getElementById("kategoriSummary");
 const tanggalLihat = document.getElementById("tanggalLihat");
-let modeTampil = "semua";
-document.querySelectorAll(".mode-btn").forEach(btn=>btn.addEventListener("click",()=>{ modeTampil=btn.dataset.mode; document.querySelectorAll(".mode-btn").forEach(b=>b.classList.toggle("active",b===btn)); renderTabel(); }));
 const perTanggalSummary = document.getElementById("perTanggalSummary");
 const perTanggalList = document.getElementById("perTanggalList");
 const kategoriDonut = document.getElementById("kategoriDonut");
@@ -1272,10 +1270,23 @@ function renderPerTanggal() {
 }
 if (tanggalLihat) tanggalLihat.addEventListener("change", renderPerTanggal);
 
+function renderRekapHarian() {
+  const el = document.getElementById("rekapHarian");
+  if (!el) return;
+  const map = new Map();
+  daftarTransaksi.forEach(item=>{
+    const v = map.get(item.tanggal) || {masuk:0,keluar:0,jumlah:0};
+    v.masuk += Number(item.debit)||0; v.keluar += Number(item.kredit)||0; v.jumlah++;
+    map.set(item.tanggal, v);
+  });
+  const days=[...map.entries()].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,14);
+  el.innerHTML = days.length ? `<div class="table-wrapper kategori-table-wrap"><table class="kategori-table"><thead><tr><th>Tanggal</th><th class="col-angka">Trx</th><th class="col-angka">D</th><th class="col-angka">K</th></tr></thead><tbody>${days.map(([tgl,v])=>`<tr><td>${escapeHtml(new Intl.DateTimeFormat("id-ID",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${tgl}T00:00:00+07:00`)))}</td><td class="col-angka">${v.jumlah}</td><td class="col-angka text-debit">${v.masuk>0?formatRupiah(v.masuk):"-"}</td><td class="col-angka text-kredit">${v.keluar>0?formatRupiah(v.keluar):"-"}</td></tr>`).join("")}</tbody></table></div>` : '<div class="per-tanggal-empty">Belum ada transaksi.</div>';
+}
+
 function renderTabel() {
   renderMonthlyChart();
   renderDailyChart();
-  renderPerTanggal();
+  renderRekapHarian();
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
   let totalSaldoMasuk = 0;
@@ -1323,26 +1334,7 @@ function renderTabel() {
     `;
   }
 
-  let lastGroup = null;
   filteredRows.forEach(({ item, index, debit, kredit, saldo }) => {
-    if (modeTampil !== "semua") {
-      const groupKey = modeTampil === "harian" ? item.tanggal : String(item.tanggal || "").slice(0, 7);
-      if (groupKey !== lastGroup) {
-        lastGroup = groupKey;
-        const groupRows = filteredRows.filter(r => (modeTampil === "harian" ? r.item.tanggal : String(r.item.tanggal || "").slice(0, 7)) === groupKey);
-        const gMasuk = groupRows.reduce((t,r)=>t+r.debit,0);
-        const gKeluar = groupRows.reduce((t,r)=>t+r.kredit,0);
-        const gLabel = modeTampil === "harian"
-          ? new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${groupKey}T00:00:00+07:00`))
-          : new Intl.DateTimeFormat("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${groupKey}-01T00:00:00+07:00`));
-        const gtr = document.createElement("tr");
-        gtr.className = "group-header";
-        gtr.innerHTML = `<td colspan="7"><strong>${escapeHtml(gLabel)}</strong> · ${groupRows.length} transaksi · Masuk ${formatRupiah(gMasuk)} · Keluar ${formatRupiah(gKeluar)} · Selisih ${formatRupiah(gMasuk-gKeluar)}</td>`;
-        tbodyKas.appendChild(gtr);
-      }
-    }
-
-
     const tr = document.createElement("tr");
     if (isAdmin()) {
       tr.classList.add("clickable");

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-mode" />
+  <link rel="stylesheet" href="style.css?v=20261213-rekap" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -92,6 +92,11 @@
       </div>
     </header>
 
+    <section class="chart-card" aria-label="Rekapan harian">
+      <div class="chart-header"><h2>Rekapan Harian</h2></div>
+      <div id="rekapHarian"></div>
+    </section>
+
     <!-- Toolbar Khusus Admin -->
     <section id="adminToolbar" class="toolbar hidden">
       <button id="btnBukaTambah" class="btn btn-primary" type="button">
@@ -120,11 +125,6 @@
 
 
     <section class="filter-bar" aria-label="Filter transaksi">
-      <div class="mode-tampil" role="group" aria-label="Pilihan tampilan">
-        <button type="button" class="mode-btn" data-mode="harian">Harian</button>
-        <button type="button" class="mode-btn" data-mode="bulanan">Bulanan</button>
-        <button type="button" class="mode-btn active" data-mode="semua">Semua</button>
-      </div>
       <select id="filterBulan" aria-label="Filter bulan">
         <option value="">Semua Bulan</option>
       </select>
@@ -397,6 +397,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-mode"></script>
+  <script type="module" src="script.js?v=20261213-rekap"></script>
 </body>
 </html>
