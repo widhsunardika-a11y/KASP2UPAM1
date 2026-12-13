@@ -1286,7 +1286,6 @@ function renderRekapHarian() {
 function renderTabel() {
   renderMonthlyChart();
   renderDailyChart();
-  renderRekapHarian();
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
   let totalSaldoMasuk = 0;
