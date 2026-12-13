@@ -872,9 +872,6 @@ formPassword.addEventListener("submit", async (e) => {
   }
 });
 
-btnLaporanPdf.addEventListener("click", () => {
-  openReportMenu(`laporan-kas-p2u-pam-1-${getTodayIso().replace(/-/g, "")}.pdf`, buildCashReportLines(), "Laporan Kas PDF");
-});
 
 btnLaporanUser.addEventListener("click", async () => {
   try {
