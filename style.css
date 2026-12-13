@@ -774,3 +774,10 @@ input:focus, select:focus {
 .kategori-summary{display:flex;flex-wrap:wrap;gap:10px}
 .kategori-chip{display:flex;flex-direction:column;gap:2px;align-items:flex-start;background:rgba(255,255,255,.05);color:inherit;border:1px solid rgba(212,175,55,.35);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left}
 .kategori-chip:hover{border-color:#d4af37}
+@media (max-width: 640px) {
+  #tabelKas { font-size: 12px; }
+  #tabelKas th, #tabelKas td { padding: 8px 6px; }
+  .col-angka { width: auto; white-space: nowrap; }
+  .col-no { width: 28px; }
+  .kategori-badge { white-space: normal; word-break: break-word; }
+}
