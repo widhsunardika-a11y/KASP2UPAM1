@@ -4,7 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261206-1349" />
+  <link rel="stylesheet" href="style.css?v=20261213-pwa" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KAS P2U" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 </head>
 <body>
   <!-- Tampilan Login -->
@@ -342,6 +350,7 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=20261206-1349"></script>
+  <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
+  <script type="module" src="script.js?v=20261213-pwa"></script>
 </body>
 </html>

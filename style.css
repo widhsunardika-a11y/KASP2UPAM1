@@ -767,3 +767,5 @@ input:focus, select:focus {
 .monthly-summary strong { color:#f8fafc; font-size:.86rem; overflow-wrap:anywhere; }
 .chart-empty { color:#cbd5e1; padding:18px 0; }
 @media (max-width:640px){ .monthly-summary{grid-template-columns:1fr;} }
+
+.install-btn{position:fixed;right:16px;bottom:16px;z-index:999;background:#d4af37;color:#0b1f3a;border:0;border-radius:999px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}

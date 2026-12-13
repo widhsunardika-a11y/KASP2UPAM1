@@ -1529,3 +1529,28 @@ onAuthStateChanged(auth, async (firebaseUser) => {
 });
 
 updateAuthView();
+
+// PWA: service worker + tombol instal
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+let deferredInstall = null;
+const installBtn = document.getElementById('installBtn');
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredInstall = e;
+  if (installBtn && !isStandalone) installBtn.hidden = false;
+});
+if (installBtn && isIOS && !isStandalone) installBtn.hidden = false;
+if (installBtn) installBtn.addEventListener('click', async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const choice = await deferredInstall.userChoice;
+    if (choice.outcome === 'accepted') installBtn.hidden = true;
+    deferredInstall = null;
+  } else if (isIOS) {
+    alert('Untuk instal di iPhone/iPad:\n1. Ketuk tombol Bagikan (Share) di Safari\n2. Pilih "Tambahkan ke Layar Utama"\n3. Ketuk "Tambah"');
+  }
+});
+window.addEventListener('appinstalled', () => { if (installBtn) installBtn.hidden = true; });
