@@ -912,8 +912,10 @@ function updateFilterKategoriOptions() {
 function renderKategoriSummary(rows) {
   const map = new Map();
   rows.forEach(({item,debit,kredit})=>{ const k=getKategori(item); const v=map.get(k)||{masuk:0,keluar:0,jumlah:0}; v.masuk+=debit; v.keluar+=kredit; v.jumlah++; map.set(k,v); });
-  kategoriSummary.innerHTML = map.size ? [...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`<button type="button" class="kategori-chip" data-kategori="${escapeHtml(k)}"><strong>${escapeHtml(k)}</strong><span>${v.jumlah} transaksi</span><span class="text-debit">Masuk ${formatRupiah(v.masuk)}</span><span class="text-kredit">Keluar ${formatRupiah(v.keluar)}</span></button>`).join("") : '<span>Belum ada kategori.</span>';
-  kategoriSummary.querySelectorAll(".kategori-chip").forEach(chip=>chip.addEventListener("click",()=>{ filterKategori.value = filterKategori.value===chip.dataset.kategori ? "" : chip.dataset.kategori; renderTabel(); }));
+  if (!map.size) { kategoriSummary.innerHTML = '<span>Belum ada kategori.</span>'; return; }
+  const body = [...map.entries()].sort((a,b)=>(b[1].masuk+b[1].keluar)-(a[1].masuk+a[1].keluar)).map(([k,v])=>`<tr class="kategori-row" data-kategori="${escapeHtml(k)}" title="Klik untuk filter kategori ini"><td><span class="kategori-badge">${escapeHtml(k)}</span></td><td class="col-angka">${v.jumlah}</td><td class="col-angka text-debit">${v.masuk>0?formatRupiah(v.masuk):"-"}</td><td class="col-angka text-kredit">${v.keluar>0?formatRupiah(v.keluar):"-"}</td></tr>`).join("");
+  kategoriSummary.innerHTML = `<div class="table-wrapper kategori-table-wrap"><table class="kategori-table"><thead><tr><th>Kategori</th><th class="col-angka">Jumlah Transaksi</th><th class="col-angka">D</th><th class="col-angka">K</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  kategoriSummary.querySelectorAll(".kategori-row").forEach(row=>row.addEventListener("click",()=>{ filterKategori.value = filterKategori.value===row.dataset.kategori ? "" : row.dataset.kategori; renderTabel(); }));
 }
 
 function updateFilterBulanOptions() {

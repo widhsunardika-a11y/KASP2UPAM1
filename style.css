@@ -784,3 +784,11 @@ input:focus, select:focus {
 .kategori-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 .kategori-chip{width:100%;box-sizing:border-box}
 @media (max-width:640px){.kategori-summary{grid-template-columns:1fr 1fr}}
+.kategori-summary{display:block}
+.kategori-table-wrap{margin-top:0}
+.kategori-table{width:100%;border-collapse:collapse}
+.kategori-table th,.kategori-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.kategori-table .col-angka{text-align:right;white-space:nowrap}
+.kategori-row{cursor:pointer}
+.kategori-row:hover{background:rgba(212,175,55,.08)}
+@media (max-width:640px){.kategori-table{font-size:12px}.kategori-table th,.kategori-table td{padding:8px 6px}}
