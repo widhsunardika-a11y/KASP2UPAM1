@@ -1394,7 +1394,7 @@ function renderTabel() {
     `;
   }
 
-  filteredRows.forEach(({ item, index, debit, kredit, saldo }) => {
+  filteredRows.forEach(({ item, index, debit, kredit, saldo }, urutan) => {
     const tr = document.createElement("tr");
     if (isAdmin()) {
       tr.classList.add("clickable");
@@ -1408,7 +1408,7 @@ function renderTabel() {
     }
 
     tr.innerHTML = `
-      <td class="col-no">${index + 1}</td>
+      <td class="col-no">${urutan + 1}</td>
       <td class="col-tanggal">${formatTanggal(item.tanggal)}</td>
       <td>${escapeHtml(item.keterangan)}</td>
       <td><span class="kategori-badge">${escapeHtml(getKategori(item))}</span></td>
