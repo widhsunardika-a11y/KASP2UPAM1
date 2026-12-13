@@ -1204,6 +1204,28 @@ filterDari.addEventListener("change", ()=>{ filterBulan.value=""; });
 filterSampai.addEventListener("change", ()=>{ filterBulan.value=""; });
 document.getElementById("btnResetTanggal").addEventListener("click", ()=>{ filterDari.value=""; filterSampai.value=""; filterBulan.value=""; labelFilterWaktu(); renderTabel(); });
 filterCari.addEventListener("input", renderTabel);
+
+document.getElementById("btnLaporanWa").addEventListener("click", () => {
+  const hariIni = getTodayIso();
+  const rowsHari = daftarTransaksi.filter(item => item.tanggal === hariIni);
+  const masukHari = rowsHari.reduce((t,i)=>t+(Number(i.debit)||0),0);
+  const keluarHari = rowsHari.reduce((t,i)=>t+(Number(i.kredit)||0),0);
+  const saldoAkhir = daftarTransaksi.reduce((t,i)=>t+(Number(i.debit)||0)-(Number(i.kredit)||0),0);
+  const tgl = new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date());
+  const teks = [
+    "📒 *LAPORAN KAS P2U PAM 1*",
+    tgl,
+    "",
+    "📅 *Laporan Hari Ini*",
+    `Masuk: ${formatRupiah(masukHari)}`,
+    `Keluar: ${formatRupiah(keluarHari)}`,
+    `Selisih: ${formatRupiah(masukHari-keluarHari)}`,
+    "",
+    `💰 *Saldo Akhir: ${formatRupiah(saldoAkhir)}*`
+  ].join("\n");
+  window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, "_blank");
+});
+
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);
 btnRiwayatPerubahan.addEventListener("click", openAuditHistory);
 btnTutupRiwayat.addEventListener("click", () => modalRiwayat.classList.add("hidden"));
