@@ -1313,7 +1313,9 @@ function renderRekapHariIni() {
   document.getElementById("masukHariIni").textContent = formatRupiah(masuk);
   document.getElementById("keluarHariIni").textContent = formatRupiah(keluar);
   document.getElementById("selisihHariIni").textContent = formatRupiah(masuk-keluar);
-  document.getElementById("rekapHariLabel").textContent = `Rekapan Hari Ini · ${new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date())} · ${rows.length} transaksi`;
+  const tglUpdate = new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${lastUpdateIso}T00:00:00+07:00`));
+  document.getElementById("runningText").textContent = `Update terbaru aplikasi: ${tglUpdate}  •  Masuk hari ini ${formatRupiah(masuk)}  •  Keluar hari ini ${formatRupiah(keluar)}  •  Selisih hari ini ${formatRupiah(masuk-keluar)}`;
+  document.getElementById("rekapHariLabel").textContent = `Rekapan Hari Ini · ${new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date())}`;
 }
 
 function renderTabel() {
