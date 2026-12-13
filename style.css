@@ -781,3 +781,6 @@ input:focus, select:focus {
   .col-no { width: 28px; }
   .kategori-badge { white-space: normal; word-break: break-word; }
 }
+.kategori-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kategori-chip{width:100%;box-sizing:border-box}
+@media (max-width:640px){.kategori-summary{grid-template-columns:1fr 1fr}}
