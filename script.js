@@ -1185,11 +1185,24 @@ async function restoreBackup() {
   }
 }
 
-filterBulan.addEventListener("change", renderTabel);
+const modalWaktu = document.getElementById("modalWaktu");
+const btnFilterWaktu = document.getElementById("btnFilterWaktu");
+function labelFilterWaktu() {
+  if (filterDari.value || filterSampai.value) {
+    const f = (v)=> v ? new Intl.DateTimeFormat("id-ID",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${v}T00:00:00+07:00`)) : "…";
+    btnFilterWaktu.textContent = filterDari.value && filterDari.value===filterSampai.value ? `${f(filterDari.value)} ▾` : `${f(filterDari.value)} – ${f(filterSampai.value)} ▾`;
+  } else if (filterBulan.value) {
+    btnFilterWaktu.textContent = `${new Intl.DateTimeFormat("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${filterBulan.value}-01T00:00:00+07:00`))} ▾`;
+  } else btnFilterWaktu.textContent = "Semua Bulan ▾";
+}
+btnFilterWaktu.addEventListener("click", ()=>modalWaktu.classList.remove("hidden"));
+modalWaktu.addEventListener("click", (e)=>{ if(e.target===modalWaktu) modalWaktu.classList.add("hidden"); });
+filterBulan.addEventListener("change", ()=>{ filterDari.value=""; filterSampai.value=""; });
+document.getElementById("btnTerapkanWaktu").addEventListener("click", ()=>{ modalWaktu.classList.add("hidden"); labelFilterWaktu(); renderTabel(); });
 filterKategori.addEventListener("change", renderTabel);
-filterDari.addEventListener("change", renderTabel);
-filterSampai.addEventListener("change", renderTabel);
-document.getElementById("btnResetTanggal").addEventListener("click", ()=>{ filterDari.value=""; filterSampai.value=""; renderTabel(); });
+filterDari.addEventListener("change", ()=>{ filterBulan.value=""; });
+filterSampai.addEventListener("change", ()=>{ filterBulan.value=""; });
+document.getElementById("btnResetTanggal").addEventListener("click", ()=>{ filterDari.value=""; filterSampai.value=""; filterBulan.value=""; labelFilterWaktu(); renderTabel(); });
 filterCari.addEventListener("input", renderTabel);
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);
 btnRiwayatPerubahan.addEventListener("click", openAuditHistory);

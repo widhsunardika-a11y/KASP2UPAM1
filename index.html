@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-rapi" />
+  <link rel="stylesheet" href="style.css?v=20261213-waktu" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -120,12 +120,7 @@
 
 
     <section class="filter-bar" aria-label="Filter transaksi">
-      <select id="filterBulan" aria-label="Filter bulan">
-        <option value="">Semua Bulan</option>
-      </select>
-      <label class="filter-tanggal">Dari <input type="date" id="filterDari" aria-label="Tanggal mulai" /></label>
-      <label class="filter-tanggal">Sampai <input type="date" id="filterSampai" aria-label="Tanggal akhir" /></label>
-      <button id="btnResetTanggal" class="btn btn-outline" type="button">Reset Tanggal</button>
+      <button id="btnFilterWaktu" class="btn btn-outline" type="button">Semua Bulan ▾</button>
       <select id="filterKategori" aria-label="Filter kategori"><option value="">Semua Kategori</option></select>
       <input id="filterCari" type="search" placeholder="Cari keterangan / kategori..." aria-label="Cari keterangan" />
       <button id="btnDiagram" class="btn btn-secondary" type="button">📊 Diagram</button>
@@ -133,6 +128,22 @@
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
     </section>
+
+    <div id="modalWaktu" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header"><h2>Pilih Bulan / Tanggal</h2></div>
+        <div class="modal-body waktu-body">
+          <label>Bulan<select id="filterBulan"><option value="">Semua Bulan</option></select></label>
+          <p class="waktu-atau">atau rentang tanggal (satu hari = Dari dan Sampai sama)</p>
+          <label>Dari<input type="date" id="filterDari" /></label>
+          <label>Sampai<input type="date" id="filterSampai" /></label>
+          <div class="waktu-aksi">
+            <button id="btnResetTanggal" class="btn btn-outline" type="button">Reset</button>
+            <button id="btnTerapkanWaktu" class="btn btn-primary" type="button">Terapkan</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div id="modalDiagram" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="judulDiagram">
       <div class="modal-card modal-diagram">
@@ -395,6 +406,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-rapi"></script>
+  <script type="module" src="script.js?v=20261213-waktu"></script>
 </body>
 </html>
