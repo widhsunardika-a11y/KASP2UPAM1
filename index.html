@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-autoupdate" />
+  <link rel="stylesheet" href="style.css?v=20261213-selectkategori" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -238,8 +238,9 @@
         </div>
 
         <div class="form-group">
-          <label for="inputKategori">Kategori</label>
-          <input type="text" id="inputKategori" list="kategoriList" placeholder="Pilih atau ketik kategori baru" value="Umum" />
+          <label for="selectKategori">Kategori</label>
+          <select id="selectKategori"></select>
+          <input type="text" id="inputKategori" placeholder="Ketik kategori baru" class="hidden" style="margin-top:8px" />
           <datalist id="kategoriList">
           <option value="Umum"></option><option value="Iuran"></option><option value="Operasional"></option>
           <option value="Konsumsi"></option><option value="Transportasi"></option><option value="ATK"></option>
@@ -291,8 +292,9 @@
         </div>
 
         <div class="form-group">
-          <label for="inputKategoriEdit">Kategori</label>
-          <input type="text" id="inputKategoriEdit" list="kategoriList" placeholder="Pilih atau ketik kategori baru" />
+          <label for="selectKategoriEdit">Kategori</label>
+          <select id="selectKategoriEdit"></select>
+          <input type="text" id="inputKategoriEdit" placeholder="Ketik kategori baru" class="hidden" style="margin-top:8px" />
         </div>
 
         <div class="form-row">
@@ -389,6 +391,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-autoupdate"></script>
+  <script type="module" src="script.js?v=20261213-selectkategori"></script>
 </body>
 </html>

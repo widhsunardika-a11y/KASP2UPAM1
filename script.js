@@ -129,6 +129,7 @@ const formTambah = document.getElementById("formTambah");
 const inputTanggal = document.getElementById("inputTanggal");
 const inputKeterangan = document.getElementById("inputKeterangan");
 const inputKategori = document.getElementById("inputKategori");
+const selectKategori = document.getElementById("selectKategori");
 const inputDebit = document.getElementById("inputDebit");
 const inputKredit = document.getElementById("inputKredit");
 const errorTambah = document.getElementById("errorTambah");
@@ -141,6 +142,7 @@ const selectEdit = document.getElementById("selectEdit");
 const inputTanggalEdit = document.getElementById("inputTanggalEdit");
 const inputKeteranganEdit = document.getElementById("inputKeteranganEdit");
 const inputKategoriEdit = document.getElementById("inputKategoriEdit");
+const selectKategoriEdit = document.getElementById("selectKategoriEdit");
 const inputDebitEdit = document.getElementById("inputDebitEdit");
 const inputKreditEdit = document.getElementById("inputKreditEdit");
 const errorEdit = document.getElementById("errorEdit");
@@ -910,13 +912,30 @@ function getFilteredTransactionRows() {
     return true;
   });
 }
+function kategoriOptionsHtml(cats) {
+  return cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("") + '<option value="__baru__">➕ Ketik kategori baru…</option>';
+}
+function syncKategoriInput(select, input) {
+  const baru = select.value === "__baru__";
+  input.classList.toggle("hidden", !baru);
+  if (baru) input.focus();
+}
+function getKategoriValue(select, input) {
+  return (select.value === "__baru__" ? input.value.trim() : select.value).slice(0,80) || "Umum";
+}
 function updateKategoriDatalist() {
-  const list = document.getElementById("kategoriList");
-  if (!list) return;
   const defaults = ["Umum","Iuran","Operasional","Konsumsi","Transportasi","ATK","Kegiatan","Peralatan","Lainnya"];
   const cats = [...new Set([...daftarTransaksi.map(getKategori), ...defaults])].sort((a,b)=>a.localeCompare(b,"id"));
-  list.innerHTML = cats.map(c=>`<option value="${escapeHtml(c)}"></option>`).join("");
+  [[selectKategori,inputKategori],[selectKategoriEdit,inputKategoriEdit]].forEach(([select,input])=>{
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = kategoriOptionsHtml(cats);
+    select.value = cats.includes(current) || current === "__baru__" ? current : "Umum";
+    syncKategoriInput(select, input);
+  });
 }
+selectKategori.addEventListener("change", ()=>syncKategoriInput(selectKategori, inputKategori));
+selectKategoriEdit.addEventListener("change", ()=>syncKategoriInput(selectKategoriEdit, inputKategoriEdit));
 function updateFilterKategoriOptions() {
   const current = filterKategori.value;
   const cats = [...new Set(daftarTransaksi.map(getKategori))].sort((a,b)=>a.localeCompare(b,"id"));
@@ -1337,7 +1356,7 @@ formTambah.addEventListener("submit", async (e) => {
 
   const tanggal = inputTanggal.value;
   const keterangan = inputKeterangan.value.trim();
-  const kategori = inputKategori.value.trim().slice(0,80) || "Umum";
+  const kategori = getKategoriValue(selectKategori, inputKategori);
   const debit = Number(inputDebit.value) || 0;
   const kredit = Number(inputKredit.value) || 0;
 
@@ -1396,7 +1415,10 @@ function isiFormEdit() {
   if (!item) return;
   inputTanggalEdit.value = item.tanggal || "";
   inputKeteranganEdit.value = item.keterangan || "";
-  inputKategoriEdit.value = getKategori(item);
+  updateKategoriDatalist();
+  selectKategoriEdit.value = getKategori(item);
+  if (selectKategoriEdit.value !== getKategori(item)) { selectKategoriEdit.value = "__baru__"; inputKategoriEdit.value = getKategori(item); }
+  syncKategoriInput(selectKategoriEdit, inputKategoriEdit);
   inputDebitEdit.value = Number(item.debit) || 0;
   inputKreditEdit.value = Number(item.kredit) || 0;
   errorEdit.classList.add("hidden");
@@ -1438,7 +1460,7 @@ formEdit.addEventListener("submit", async (e) => {
   const idDipilih = selectEdit.value;
   const tanggal = inputTanggalEdit.value;
   const keterangan = inputKeteranganEdit.value.trim();
-  const kategori = inputKategoriEdit.value.trim().slice(0,80) || "Umum";
+  const kategori = getKategoriValue(selectKategoriEdit, inputKategoriEdit);
   const debit = Number(inputDebitEdit.value) || 0;
   const kredit = Number(inputKreditEdit.value) || 0;
 
