@@ -792,3 +792,21 @@ input:focus, select:focus {
 .kategori-row{cursor:pointer}
 .kategori-row:hover{background:rgba(212,175,55,.08)}
 @media (max-width:640px){.kategori-table{font-size:12px}.kategori-table th,.kategori-table td{padding:8px 6px}}
+@media (max-width: 640px) {
+  .table-wrapper { overflow-x: hidden; }
+  table, #tabelKas, .kategori-table { min-width: 0; width: 100%; table-layout: fixed; font-size: 11px; }
+  th, td, #tabelKas th, #tabelKas td, .kategori-table th, .kategori-table td { padding: 7px 4px; white-space: normal; word-break: break-word; }
+  #tabelKas th:nth-child(1), #tabelKas td:nth-child(1) { width: 6%; }
+  #tabelKas th:nth-child(2), #tabelKas td:nth-child(2) { width: 17%; }
+  #tabelKas th:nth-child(3), #tabelKas td:nth-child(3) { width: 24%; }
+  #tabelKas th:nth-child(4), #tabelKas td:nth-child(4) { width: 15%; }
+  #tabelKas th:nth-child(5), #tabelKas td:nth-child(5),
+  #tabelKas th:nth-child(6), #tabelKas td:nth-child(6),
+  #tabelKas th:nth-child(7), #tabelKas td:nth-child(7) { width: 12.66%; }
+  .col-angka, #tabelKas .col-angka, .kategori-table .col-angka { width: auto; white-space: normal; }
+  .kategori-table th:nth-child(1), .kategori-table td:nth-child(1) { width: 34%; }
+  .kategori-table th:nth-child(2), .kategori-table td:nth-child(2) { width: 18%; }
+  .kategori-table th:nth-child(3), .kategori-table td:nth-child(3),
+  .kategori-table th:nth-child(4), .kategori-table td:nth-child(4) { width: 24%; }
+  .kategori-badge { font-size: 10px; padding: 1px 6px; }
+}
