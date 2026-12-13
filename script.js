@@ -1611,7 +1611,17 @@ updateAuthView();
 
 // PWA: service worker + tombol instal
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      reg.update();
+      setInterval(() => reg.update(), 60 * 60 * 1000);
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return; refreshing = true; window.location.reload();
+      });
+    } catch (e) {}
+  });
 }
 let deferredInstall = null;
 const installBtn = document.getElementById('installBtn');
