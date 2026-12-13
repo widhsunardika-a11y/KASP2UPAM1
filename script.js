@@ -88,6 +88,8 @@ const btnLaporanUser = document.getElementById("btnLaporanUser");
 const filterBulan = document.getElementById("filterBulan");
 const filterCari = document.getElementById("filterCari");
 const filterKategori = document.getElementById("filterKategori");
+const filterDari = document.getElementById("filterDari");
+const filterSampai = document.getElementById("filterSampai");
 const kategoriSummary = document.getElementById("kategoriSummary");
 const tanggalLihat = document.getElementById("tanggalLihat");
 const perTanggalSummary = document.getElementById("perTanggalSummary");
@@ -906,10 +908,14 @@ function getTransactionRowsWithSaldo() {
 function getKategori(item) { return String(item.kategori || "Umum").trim() || "Umum"; }
 function getFilteredTransactionRows() {
   const bulan = filterBulan.value;
+  const dari = filterDari.value;
+  const sampai = filterSampai.value;
   const kategori = filterKategori.value;
   const cari = filterCari.value.trim().toLowerCase();
   return getTransactionRowsWithSaldo().filter(({ item }) => {
     if (bulan && !String(item.tanggal || "").startsWith(bulan)) return false;
+    if (dari && String(item.tanggal || "") < dari) return false;
+    if (sampai && String(item.tanggal || "") > sampai) return false;
     if (kategori && getKategori(item) !== kategori) return false;
     if (cari && !`${item.keterangan || ""} ${getKategori(item)}`.toLowerCase().includes(cari)) return false;
     return true;
@@ -1181,6 +1187,9 @@ async function restoreBackup() {
 
 filterBulan.addEventListener("change", renderTabel);
 filterKategori.addEventListener("change", renderTabel);
+filterDari.addEventListener("change", renderTabel);
+filterSampai.addEventListener("change", renderTabel);
+document.getElementById("btnResetTanggal").addEventListener("click", ()=>{ filterDari.value=""; filterSampai.value=""; renderTabel(); });
 filterCari.addEventListener("input", renderTabel);
 btnEksporCsv.addEventListener("click", exportTransactionsCsv);
 btnRiwayatPerubahan.addEventListener("click", openAuditHistory);

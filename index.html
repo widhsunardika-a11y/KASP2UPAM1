@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KAS P2U PAM 1</title>
-  <link rel="stylesheet" href="style.css?v=20261213-norekap" />
+  <link rel="stylesheet" href="style.css?v=20261213-rentang" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -123,6 +123,9 @@
       <select id="filterBulan" aria-label="Filter bulan">
         <option value="">Semua Bulan</option>
       </select>
+      <label class="filter-tanggal">Dari <input type="date" id="filterDari" aria-label="Tanggal mulai" /></label>
+      <label class="filter-tanggal">Sampai <input type="date" id="filterSampai" aria-label="Tanggal akhir" /></label>
+      <button id="btnResetTanggal" class="btn btn-outline" type="button">Reset Tanggal</button>
       <select id="filterKategori" aria-label="Filter kategori"><option value="">Semua Kategori</option></select>
       <input id="filterCari" type="search" placeholder="Cari keterangan / kategori..." aria-label="Cari keterangan" />
       <button id="btnDiagram" class="btn btn-secondary" type="button">📊 Diagram</button>
@@ -392,6 +395,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261213-norekap"></script>
+  <script type="module" src="script.js?v=20261213-rentang"></script>
 </body>
 </html>
