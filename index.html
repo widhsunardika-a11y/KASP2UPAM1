@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BUKU KAS</title>
-  <link rel="stylesheet" href="style.css?v=20261214-rekap4" />
+  <link rel="stylesheet" href="style.css?v=20261214-rekap5" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b1f3a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -91,10 +91,7 @@
           <strong id="saldoAkhir" class="saldo-value">Rp 0</strong>
         </div>
       </div>
-      <div class="rekap-tanggal-row">
-        <label>Dari <input type="date" id="rekapDari" /></label>
-        <label>Sampai <input type="date" id="rekapSampai" /></label>
-      </div>
+      <button id="btnRekapTanggal" class="btn-rekap-tanggal" type="button">📅 Hari Ini ▾</button>
       <div id="rekapPeriode" class="rekap-periode"></div>
       <div class="running-wrap"><div id="runningText" class="running-text">Update terbaru aplikasi: -</div></div>
     </header>
@@ -136,6 +133,20 @@
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
     </section>
+
+    <div id="modalRekapTanggal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header"><h2>Pilih Tanggal Rekap</h2></div>
+        <div class="modal-body waktu-body">
+          <label>Dari<input type="date" id="rekapDari" /></label>
+          <label>Sampai<input type="date" id="rekapSampai" /></label>
+          <div class="waktu-aksi">
+            <button id="btnRekapHariIni" class="btn btn-outline" type="button">Hari Ini</button>
+            <button id="btnRekapTerapkan" class="btn btn-primary" type="button">Terapkan</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div id="modalWaktu" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-card">
@@ -414,6 +425,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261214-rekap4"></script>
+  <script type="module" src="script.js?v=20261214-rekap5"></script>
 </body>
 </html>

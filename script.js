@@ -1426,6 +1426,7 @@ function renderRekapPeriode() {
   const rpKeluar = rows.reduce((t,i)=>t+(Number(i.kredit)||0),0);
   const fmt = (v)=>new Intl.DateTimeFormat("id-ID",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${v}T00:00:00+07:00`));
   const judul = dariEl.value === sampaiEl.value ? fmt(dariEl.value) : `${fmt(dariEl.value)} – ${fmt(sampaiEl.value)}`;
+  document.getElementById("btnRekapTanggal").textContent = `📅 ${judul} ▾`;
   document.getElementById("rekapPeriode").innerHTML =
     `<div class="rekap-periode-judul">Rekap ${judul}</div>` +
     `<div class="summary-cards">` +
@@ -1434,8 +1435,16 @@ function renderRekapPeriode() {
     `<div class="saldo-card akhir"><span class="saldo-label">Selisih</span><strong class="saldo-value">${formatRupiah(rpMasuk-rpKeluar)}</strong></div>` +
     `</div>`;
 }
-document.getElementById("rekapDari").addEventListener("change", renderRekapPeriode);
-document.getElementById("rekapSampai").addEventListener("change", renderRekapPeriode);
+const modalRekapTanggal = document.getElementById("modalRekapTanggal");
+document.getElementById("btnRekapTanggal").addEventListener("click", () => modalRekapTanggal.classList.remove("hidden"));
+modalRekapTanggal.addEventListener("click", (e) => { if (e.target === modalRekapTanggal) modalRekapTanggal.classList.add("hidden"); });
+document.getElementById("btnRekapTerapkan").addEventListener("click", () => { modalRekapTanggal.classList.add("hidden"); renderRekapPeriode(); });
+document.getElementById("btnRekapHariIni").addEventListener("click", () => {
+  document.getElementById("rekapDari").value = getTodayIso();
+  document.getElementById("rekapSampai").value = getTodayIso();
+  modalRekapTanggal.classList.add("hidden");
+  renderRekapPeriode();
+});
 
 function renderTabel() {
   renderMonthlyChart();
