@@ -876,3 +876,5 @@ tr.group-header td{background:rgba(212,175,55,.14);color:#e8c766;font-size:.9rem
 .saldo-value{font-size:.92rem;white-space:nowrap}
 .saldo-label{font-size:.72rem}
 .summary-harian .saldo-value{font-size:.92rem}
+.rekap-periode{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 10px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(212,175,55,.08);font-size:.92rem}
+.rekap-periode strong{color:#e8c766}

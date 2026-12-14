@@ -1462,6 +1462,14 @@ function renderTabel() {
 
   const filteredRows = getFilteredTransactionRows();
   renderKategoriSummary(filteredRows);
+  const rpMasuk = filteredRows.reduce((t,r)=>t+r.debit,0);
+  const rpKeluar = filteredRows.reduce((t,r)=>t+r.kredit,0);
+  document.getElementById("rekapPeriode").innerHTML =
+    `<strong>Rekap ${escapeHtml(btnFilterWaktu.textContent.replace(" ▾",""))}</strong>` +
+    `<span>${filteredRows.length} transaksi</span>` +
+    `<span class="text-debit">Masuk ${formatRupiah(rpMasuk)}</span>` +
+    `<span class="text-kredit">Keluar ${formatRupiah(rpKeluar)}</span>` +
+    `<span>Selisih ${formatRupiah(rpMasuk-rpKeluar)}</span>`;
   if (filteredRows.length === 0) {
     tbodyKas.innerHTML = `
       <tr>
