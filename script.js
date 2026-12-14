@@ -1466,11 +1466,10 @@ function renderTabel() {
   const rpKeluar = filteredRows.reduce((t,r)=>t+r.kredit,0);
   document.getElementById("rekapPeriode").innerHTML =
     `<div class="rekap-periode-judul">Rekap ${escapeHtml(btnFilterWaktu.textContent.replace(" ▾",""))}</div>` +
-    `<div class="rekap-periode-grid">` +
-    `<div class="rekap-item"><span>Transaksi</span><strong>${filteredRows.length}</strong></div>` +
-    `<div class="rekap-item masuk"><span>Masuk</span><strong>${formatRupiah(rpMasuk)}</strong></div>` +
-    `<div class="rekap-item keluar"><span>Keluar</span><strong>${formatRupiah(rpKeluar)}</strong></div>` +
-    `<div class="rekap-item selisih"><span>Selisih</span><strong>${formatRupiah(rpMasuk-rpKeluar)}</strong></div>` +
+    `<div class="summary-cards">` +
+    `<div class="saldo-card masuk"><span class="saldo-label">Masuk</span><strong class="saldo-value">${formatRupiah(rpMasuk)}</strong></div>` +
+    `<div class="saldo-card keluar"><span class="saldo-label">Keluar</span><strong class="saldo-value">${formatRupiah(rpKeluar)}</strong></div>` +
+    `<div class="saldo-card akhir"><span class="saldo-label">Selisih</span><strong class="saldo-value">${formatRupiah(rpMasuk-rpKeluar)}</strong></div>` +
     `</div>`;
   if (filteredRows.length === 0) {
     tbodyKas.innerHTML = `
