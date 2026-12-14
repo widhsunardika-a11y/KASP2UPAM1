@@ -878,3 +878,13 @@ tr.group-header td{background:rgba(212,175,55,.14);color:#e8c766;font-size:.9rem
 .summary-harian .saldo-value{font-size:.92rem}
 .rekap-periode{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:14px 0 10px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(212,175,55,.08);font-size:.92rem}
 .rekap-periode strong{color:#e8c766}
+.rekap-periode{display:block;padding:12px 14px}
+.rekap-periode-judul{color:#e8c766;font-weight:800;text-align:center;margin-bottom:10px}
+.rekap-periode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rekap-item{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+.rekap-item span{display:block;font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;opacity:.75;margin-bottom:3px}
+.rekap-item strong{font-size:.85rem;white-space:nowrap}
+.rekap-item.masuk strong{color:#4ade80}
+.rekap-item.keluar strong{color:#f87171}
+.rekap-item.selisih strong{color:#e8c766}
+@media (max-width:640px){.rekap-periode-grid{grid-template-columns:1fr 1fr}}
