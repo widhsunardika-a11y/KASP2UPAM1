@@ -1411,13 +1411,31 @@ function renderRekapHariIni() {
   const rows = daftarTransaksi.filter(item => item.tanggal === hariIni);
   const masuk = rows.reduce((t,i)=>t+(Number(i.debit)||0),0);
   const keluar = rows.reduce((t,i)=>t+(Number(i.kredit)||0),0);
-  document.getElementById("masukHariIni").textContent = formatRupiah(masuk);
-  document.getElementById("keluarHariIni").textContent = formatRupiah(keluar);
-  document.getElementById("selisihHariIni").textContent = formatRupiah(masuk-keluar);
+
   const tglUpdate = new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${lastUpdateIso}T00:00:00+07:00`));
   document.getElementById("runningText").textContent = `Update terbaru aplikasi: ${tglUpdate}  •  Masuk hari ini ${formatRupiah(masuk)}  •  Keluar hari ini ${formatRupiah(keluar)}  •  Selisih hari ini ${formatRupiah(masuk-keluar)}`;
-  document.getElementById("rekapHariLabel").textContent = `Rekapan Hari Ini · ${new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date())}`;
 }
+
+function renderRekapPeriode() {
+  const dariEl = document.getElementById("rekapDari");
+  const sampaiEl = document.getElementById("rekapSampai");
+  if (!dariEl.value) dariEl.value = getTodayIso();
+  if (!sampaiEl.value) sampaiEl.value = getTodayIso();
+  const rows = daftarTransaksi.filter(i => i.tanggal >= dariEl.value && i.tanggal <= sampaiEl.value);
+  const rpMasuk = rows.reduce((t,i)=>t+(Number(i.debit)||0),0);
+  const rpKeluar = rows.reduce((t,i)=>t+(Number(i.kredit)||0),0);
+  const fmt = (v)=>new Intl.DateTimeFormat("id-ID",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${v}T00:00:00+07:00`));
+  const judul = dariEl.value === sampaiEl.value ? fmt(dariEl.value) : `${fmt(dariEl.value)} – ${fmt(sampaiEl.value)}`;
+  document.getElementById("rekapPeriode").innerHTML =
+    `<div class="rekap-periode-judul">Rekap ${judul}</div>` +
+    `<div class="summary-cards">` +
+    `<div class="saldo-card masuk"><span class="saldo-label">Masuk</span><strong class="saldo-value">${formatRupiah(rpMasuk)}</strong></div>` +
+    `<div class="saldo-card keluar"><span class="saldo-label">Keluar</span><strong class="saldo-value">${formatRupiah(rpKeluar)}</strong></div>` +
+    `<div class="saldo-card akhir"><span class="saldo-label">Selisih</span><strong class="saldo-value">${formatRupiah(rpMasuk-rpKeluar)}</strong></div>` +
+    `</div>`;
+}
+document.getElementById("rekapDari").addEventListener("change", renderRekapPeriode);
+document.getElementById("rekapSampai").addEventListener("change", renderRekapPeriode);
 
 function renderTabel() {
   renderMonthlyChart();
@@ -1462,15 +1480,7 @@ function renderTabel() {
 
   const filteredRows = getFilteredTransactionRows();
   renderKategoriSummary(filteredRows);
-  const rpMasuk = filteredRows.reduce((t,r)=>t+r.debit,0);
-  const rpKeluar = filteredRows.reduce((t,r)=>t+r.kredit,0);
-  document.getElementById("rekapPeriode").innerHTML =
-    `<div class="rekap-periode-judul">Rekap ${escapeHtml(btnFilterWaktu.textContent.replace(" ▾",""))}</div>` +
-    `<div class="summary-cards">` +
-    `<div class="saldo-card masuk"><span class="saldo-label">Masuk</span><strong class="saldo-value">${formatRupiah(rpMasuk)}</strong></div>` +
-    `<div class="saldo-card keluar"><span class="saldo-label">Keluar</span><strong class="saldo-value">${formatRupiah(rpKeluar)}</strong></div>` +
-    `<div class="saldo-card akhir"><span class="saldo-label">Selisih</span><strong class="saldo-value">${formatRupiah(rpMasuk-rpKeluar)}</strong></div>` +
-    `</div>`;
+  renderRekapPeriode();
   if (filteredRows.length === 0) {
     tbodyKas.innerHTML = `
       <tr>
