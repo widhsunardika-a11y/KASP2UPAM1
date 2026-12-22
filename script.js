@@ -10,6 +10,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   collection,
   doc,
   addDoc,
@@ -37,7 +40,16 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
+// Cache lokal Firestore: data kas langsung tampil dari cache saat aplikasi
+// dibuka lagi, sambil sinkronisasi berjalan di belakang.
+let db;
+try {
+  db = initializeFirestore(firebaseApp, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
+} catch (e) {
+  db = getFirestore(firebaseApp);
+}
 
 const STORAGE_KEY = "aplikasi_kas_transaksi_v2";
 const LAST_UPDATE_KEY = "aplikasi_kas_last_update_v2";
@@ -51,6 +63,8 @@ let loginHistory = [];
 let lastUpdateIso = getTodayIso();
 let currentUser = null;
 let selectedId = null;
+let tampilSemuaTransaksi = false;
+let barisTerakhir = [];
 let unsubscribeTransactions = null;
 let unsubscribeMeta = null;
 let unsubscribeLoginHistory = null;
@@ -98,7 +112,13 @@ const perTanggalSummary = document.getElementById("perTanggalSummary");
 const perTanggalList = document.getElementById("perTanggalList");
 const kategoriDonut = document.getElementById("kategoriDonut");
 const modalDiagram = document.getElementById("modalDiagram");
-document.getElementById("btnDiagram").addEventListener("click",()=>modalDiagram.classList.remove("hidden"));
+document.getElementById("btnDiagram").addEventListener("click",()=>{
+  // Grafik hanya digambar saat modal Analisis dibuka, bukan tiap data berubah.
+  renderMonthlyChart();
+  renderDailyChart();
+  renderKategoriSummary(getFilteredTransactionRows());
+  modalDiagram.classList.remove("hidden");
+});
 document.getElementById("btnTutupDiagram").addEventListener("click",()=>modalDiagram.classList.add("hidden"));
 modalDiagram.addEventListener("click",e=>{if(e.target===modalDiagram)modalDiagram.classList.add("hidden");});
 const btnEksporCsv = document.getElementById("btnEksporCsv");
@@ -511,24 +531,24 @@ function formatLoginContextDetail(item) {
   return `IP: ${item.ip || "-"} | Browser: ${item.browser || "-"} | Perangkat: ${item.deviceType || "-"} | Lokasi: ${item.location || "-"}`;
 }
 
+const formatTanggalWib = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric"
+});
+const formatJamWib = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false
+});
 function updateWibClock() {
-  if (!wibClockText) return;
+  if (!wibClockText || document.hidden) return;
   const now = new Date();
-  const tanggal = new Intl.DateTimeFormat("id-ID", {
-    timeZone: "Asia/Jakarta",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  }).format(now);
-  const jam = new Intl.DateTimeFormat("id-ID", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  }).format(now).replace(/\./g, ":");
-  wibClockText.textContent = `${tanggal} • ${jam} WIB`;
+  wibClockText.textContent = `${formatTanggalWib.format(now)} • ${formatJamWib.format(now).replace(/\./g, ":")} WIB`;
 }
 
 updateWibClock();
@@ -1206,12 +1226,17 @@ labelFilterWaktu();
 btnFilterWaktu.addEventListener("click", ()=>modalWaktu.classList.remove("hidden"));
 modalWaktu.addEventListener("click", (e)=>{ if(e.target===modalWaktu) modalWaktu.classList.add("hidden"); });
 filterBulan.addEventListener("change", ()=>{ filterDari.value=""; filterSampai.value=""; });
-document.getElementById("btnTerapkanWaktu").addEventListener("click", ()=>{ modalWaktu.classList.add("hidden"); labelFilterWaktu(); renderTabel(); });
-filterKategori.addEventListener("change", renderTabel);
+document.getElementById("btnTerapkanWaktu").addEventListener("click", ()=>{ modalWaktu.classList.add("hidden"); tampilSemuaTransaksi = false; labelFilterWaktu(); renderTabel(); });
+filterKategori.addEventListener("change", ()=>{ tampilSemuaTransaksi = false; renderTabel(); });
 filterDari.addEventListener("change", ()=>{ filterBulan.value=""; });
 filterSampai.addEventListener("change", ()=>{ filterBulan.value=""; });
-document.getElementById("btnResetTanggal").addEventListener("click", ()=>{ filterDari.value=""; filterSampai.value=""; filterBulan.value=""; labelFilterWaktu(); renderTabel(); });
-filterCari.addEventListener("input", renderTabel);
+document.getElementById("btnResetTanggal").addEventListener("click", ()=>{ filterDari.value=""; filterSampai.value=""; filterBulan.value=""; tampilSemuaTransaksi = false; labelFilterWaktu(); renderTabel(); });
+let cariTimer = null;
+filterCari.addEventListener("input", () => {
+  tampilSemuaTransaksi = false;
+  clearTimeout(cariTimer);
+  cariTimer = setTimeout(renderTabel, 200);
+});
 
 document.getElementById("btnLaporanWa").addEventListener("click", () => {
   const hariIni = getTodayIso();
@@ -1447,8 +1472,6 @@ document.getElementById("btnRekapHariIni").addEventListener("click", () => {
 });
 
 function renderTabel() {
-  renderMonthlyChart();
-  renderDailyChart();
   renderRekapHariIni();
   tbodyKas.innerHTML = "";
   let saldoBerjalan = 0;
@@ -1467,7 +1490,7 @@ function renderTabel() {
     saldoAkhirEl.textContent = formatRupiah(0);
     totalSaldoMasukEl.textContent = formatRupiah(0);
     totalSaldoKeluarEl.textContent = formatRupiah(0);
-    renderKategoriSummary([]);
+    barisTerakhir = [];
     btnBukaEdit.disabled = true;
     btnBukaHapus.disabled = true;
     selectedId = null;
@@ -1488,7 +1511,7 @@ function renderTabel() {
   saldoBerjalan = allRows.length ? allRows[allRows.length - 1].saldo : 0;
 
   const filteredRows = getFilteredTransactionRows();
-  renderKategoriSummary(filteredRows);
+  barisTerakhir = filteredRows;
   renderRekapPeriode();
   if (filteredRows.length === 0) {
     tbodyKas.innerHTML = `
@@ -1498,36 +1521,55 @@ function renderTabel() {
     `;
   }
 
-  filteredRows.forEach(({ item, index, debit, kredit, saldo }, urutan) => {
-    const tr = document.createElement("tr");
-    if (isAdmin()) {
-      tr.classList.add("clickable");
-      if (item.id === selectedId) {
-        tr.classList.add("selected");
-      }
-      tr.addEventListener("click", () => {
-        selectedId = selectedId === item.id ? null : item.id;
-        renderTabel();
-      });
+  if (filteredRows.length) {
+    // Gambar tabel sekali jalan. Bila transaksi banyak, tampilkan 100 terbaru
+    // dulu supaya HP tidak berat; sisanya lewat tombol "Tampilkan semua".
+    // Total dan saldo tetap dihitung dari seluruh transaksi.
+    const BATAS_BARIS = 100;
+    const mulai = tampilSemuaTransaksi ? 0 : Math.max(0, filteredRows.length - BATAS_BARIS);
+    const admin = isAdmin();
+    let html = "";
+    if (mulai > 0) {
+      html += `<tr class="baris-tampil-semua"><td colspan="7"><button type="button" class="btn btn-outline" data-tampil-semua="1">Tampilkan ${mulai} transaksi sebelumnya (total ${filteredRows.length})</button></td></tr>`;
     }
-
-    tr.innerHTML = `
-      <td class="col-no">${urutan + 1}</td>
+    for (let i = mulai; i < filteredRows.length; i++) {
+      const { item, debit, kredit, saldo } = filteredRows[i];
+      const kelas = admin ? ` class="clickable${item.id === selectedId ? " selected" : ""}"` : "";
+      html += `<tr${kelas} data-idx="${i}">
+      <td class="col-no">${i + 1}</td>
       <td class="col-tanggal">${formatTanggal(item.tanggal)}</td>
       <td>${escapeHtml(item.keterangan)}</td>
       <td><span class="kategori-badge">${escapeHtml(getKategori(item))}</span></td>
       <td class="col-angka text-debit">${debit > 0 ? formatRupiah(debit) : "-"}</td>
       <td class="col-angka text-kredit">${kredit > 0 ? formatRupiah(kredit) : "-"}</td>
       <td class="col-angka text-saldo">${formatRupiah(saldo)}</td>
-    `;
-
-    tbodyKas.appendChild(tr);
-  });
+    </tr>`;
+    }
+    tbodyKas.innerHTML = html;
+  }
 
   saldoAkhirEl.textContent = formatRupiah(saldoBerjalan);
   totalSaldoMasukEl.textContent = formatRupiah(totalSaldoMasuk);
   totalSaldoKeluarEl.textContent = formatRupiah(totalSaldoKeluar);
 }
+
+// Klik baris tabel (delegasi, dipasang sekali): pilih transaksi tanpa
+// menggambar ulang seluruh tabel.
+tbodyKas.addEventListener("click", (e) => {
+  if (e.target.closest("[data-tampil-semua]")) {
+    tampilSemuaTransaksi = true;
+    renderTabel();
+    return;
+  }
+  if (!isAdmin()) return;
+  const tr = e.target.closest("tr[data-idx]");
+  if (!tr) return;
+  const baris = barisTerakhir[Number(tr.dataset.idx)];
+  if (!baris) return;
+  selectedId = selectedId === baris.item.id ? null : baris.item.id;
+  tbodyKas.querySelectorAll("tr.selected").forEach((el) => el.classList.remove("selected"));
+  if (selectedId) tr.classList.add("selected");
+});
 
 // --- Alur Tambah Transaksi (Khusus Admin) ---
 btnBukaTambah.addEventListener("click", () => {
