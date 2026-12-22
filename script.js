@@ -1452,7 +1452,7 @@ function renderRekapPeriode() {
   const fmt = (v)=>new Intl.DateTimeFormat("id-ID",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"}).format(new Date(`${v}T00:00:00+07:00`));
   const judul = dariEl.value === sampaiEl.value ? fmt(dariEl.value) : `${fmt(dariEl.value)} – ${fmt(sampaiEl.value)}`;
   document.getElementById("rekapPeriode").innerHTML =
-    `<div class="rekap-periode-judul">Rekap ${judul}</div>` +
+    `<div class="rekap-periode-judul" style="margin-bottom:6px">Rekap ${judul}</div>` +
     `<div class="summary-cards">` +
     `<div class="saldo-card masuk"><span class="saldo-label">Masuk</span><strong class="saldo-value">${formatRupiah(rpMasuk)}</strong></div>` +
     `<div class="saldo-card keluar"><span class="saldo-label">Keluar</span><strong class="saldo-value">${formatRupiah(rpKeluar)}</strong></div>` +
