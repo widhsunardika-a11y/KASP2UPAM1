@@ -97,11 +97,18 @@
           <strong id="saldoAkhir" class="saldo-value">Rp 0</strong>
         </div>
       </div>
-      <div style="width:100%;margin:16px auto 0;text-align:center;color:#e8c766">
+      <div style="width:100%;margin:10px auto 0;text-align:center;color:#e8c766">
         <div style="font-weight:800;line-height:1.15">Pilih Tanggal Piketan :</div>
         <div style="font-size:.68rem;line-height:1.15;opacity:.85">(Dari Piket Siang s.d Malam)</div>
       </div>
-      <button id="btnRekapTanggal" class="btn-rekap-tanggal" type="button">📅 Hari Ini ▾</button>
+      <div style="width:100%;display:flex;gap:10px;justify-content:center;margin:6px auto 0">
+        <label style="flex:1;max-width:220px;text-align:center;color:#e8c766;font-size:.72rem;font-weight:700">Tanggal Mulai
+          <input type="date" id="rekapDari" style="display:block;width:100%;margin-top:3px;background:rgba(212,175,55,.12);color:#e8c766;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:8px 12px;font-weight:700;color-scheme:dark" />
+        </label>
+        <label style="flex:1;max-width:220px;text-align:center;color:#e8c766;font-size:.72rem;font-weight:700">Sampai Dengan
+          <input type="date" id="rekapSampai" style="display:block;width:100%;margin-top:3px;background:rgba(212,175,55,.12);color:#e8c766;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:8px 12px;font-weight:700;color-scheme:dark" />
+        </label>
+      </div>
       <div id="rekapPeriode" class="rekap-periode"></div>
       <div class="running-wrap"><div id="runningText" class="running-text">Update terbaru aplikasi: -</div></div>
     </header>
@@ -143,20 +150,6 @@
       <button id="btnRiwayatPerubahan" class="btn btn-outline hidden" type="button">Riwayat Perubahan</button>
       <button id="btnBackup" class="btn btn-outline hidden" type="button">Backup</button>
     </section>
-
-    <div id="modalRekapTanggal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="modal-card">
-        <div class="modal-header"><h2>Pilih Tanggal Rekap</h2></div>
-        <div class="modal-body waktu-body">
-          <label>Dari<input type="date" id="rekapDari" /></label>
-          <label>Sampai<input type="date" id="rekapSampai" /></label>
-          <div class="waktu-aksi">
-            <button id="btnRekapHariIni" class="btn btn-outline" type="button">Hari Ini</button>
-            <button id="btnRekapTerapkan" class="btn btn-primary" type="button">Terapkan</button>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <div id="modalWaktu" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-card">
@@ -435,6 +428,6 @@
   </div>
 
   <button id="installBtn" class="install-btn" hidden>📲 Instal Aplikasi</button>
-  <script type="module" src="script.js?v=20261222-refresh1"></script>
+  <script type="module" src="script.js?v=20261222-refresh2"></script>
 </body>
 </html>
