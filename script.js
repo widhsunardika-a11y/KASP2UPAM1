@@ -1483,7 +1483,7 @@ function kirimRekapWhatsApp() {
   const fmt = (v) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${v}T00:00:00+07:00`));
   const periode = dariEl.value === sampaiEl.value ? fmt(dariEl.value) : `${fmt(dariEl.value)} - ${fmt(sampaiEl.value)}`;
   const teks = [
-    "*REKAP KAS P2U PAM 1*",
+    "*REKAP KAS PER PIKETAN*",
     `Periode piket: ${periode} (Piket Siang s.d. Malam)`,
     `Masuk: ${formatRupiah(masuk)}`,
     `Keluar: ${formatRupiah(keluar)}`,
