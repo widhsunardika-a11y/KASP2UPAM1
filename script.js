@@ -1457,8 +1457,51 @@ function renderRekapPeriode() {
     `<div class="saldo-card masuk"><span class="saldo-label">Masuk</span><strong class="saldo-value">${formatRupiah(rpMasuk)}</strong></div>` +
     `<div class="saldo-card keluar"><span class="saldo-label">Keluar</span><strong class="saldo-value">${formatRupiah(rpKeluar)}</strong></div>` +
     `<div class="saldo-card akhir"><span class="saldo-label">Selisih</span><strong class="saldo-value">${formatRupiah(rpMasuk-rpKeluar)}</strong></div>` +
-    `</div>`;
+    `</div>` + topKategoriKeluarHtml(rows);
 }
+function topKategoriKeluarHtml(rows) {
+  const map = new Map();
+  rows.forEach(i => {
+    const k = Number(i.kredit) || 0;
+    if (k > 0) map.set(getKategori(i), (map.get(getKategori(i)) || 0) + k);
+  });
+  const top = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (!top.length) return "";
+  return `<div style="margin-top:8px;font-size:.82rem;color:#e8c766"><strong>Pengeluaran terbesar:</strong> ` +
+    top.map(([nama, total]) => `${escapeHtml(nama)} ${formatRupiah(total)}`).join(" &bull; ") + `</div>`;
+}
+
+function kirimRekapWhatsApp() {
+  const dariEl = document.getElementById("rekapDari");
+  const sampaiEl = document.getElementById("rekapSampai");
+  if (!dariEl.value) dariEl.value = getTodayIso();
+  if (!sampaiEl.value) sampaiEl.value = getTodayIso();
+  const rows = daftarTransaksi.filter(i => i.tanggal >= dariEl.value && i.tanggal <= sampaiEl.value);
+  const masuk = rows.reduce((t, i) => t + (Number(i.debit) || 0), 0);
+  const keluar = rows.reduce((t, i) => t + (Number(i.kredit) || 0), 0);
+  const saldoAkhir = daftarTransaksi.reduce((t, i) => t + (Number(i.debit) || 0) - (Number(i.kredit) || 0), 0);
+  const fmt = (v) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${v}T00:00:00+07:00`));
+  const periode = dariEl.value === sampaiEl.value ? fmt(dariEl.value) : `${fmt(dariEl.value)} - ${fmt(sampaiEl.value)}`;
+  const teks = [
+    "*REKAP KAS P2U PAM 1*",
+    `Periode piket: ${periode} (Piket Siang s.d. Malam)`,
+    `Masuk: ${formatRupiah(masuk)}`,
+    `Keluar: ${formatRupiah(keluar)}`,
+    `Selisih: ${formatRupiah(masuk - keluar)}`,
+    `Saldo akhir: ${formatRupiah(saldoAkhir)}`
+  ].join("\n");
+  window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, "_blank");
+}
+document.getElementById("btnKirimWaRekap").addEventListener("click", kirimRekapWhatsApp);
+
+// Indikator offline: tampil saat koneksi putus, sembunyi saat online lagi.
+function perbaruiIndikatorOffline() {
+  document.getElementById("indikatorOffline").classList.toggle("hidden", navigator.onLine);
+}
+window.addEventListener("online", perbaruiIndikatorOffline);
+window.addEventListener("offline", perbaruiIndikatorOffline);
+perbaruiIndikatorOffline();
+
 // Pilihan tanggal rekap langsung tampil: kiri tanggal mulai, kanan sampai dengan.
 ["rekapDari", "rekapSampai"].forEach((id) => {
   document.getElementById(id).addEventListener("change", () => {
